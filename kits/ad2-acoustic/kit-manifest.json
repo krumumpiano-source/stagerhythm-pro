@@ -1,0 +1,920 @@
+{
+  "kitName": "Acoustic Kit",
+  "version": 2,
+  "naturalDynamics": true,
+  "lanes": {
+    "kick": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 65,
+          "files": [
+            "kick_soft_1.wav",
+            "kick_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 66,
+          "maxVel": 105,
+          "files": [
+            "kick_med_1.wav",
+            "kick_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 106,
+          "maxVel": 127,
+          "files": [
+            "kick_hard_1.wav",
+            "kick_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "snare": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 45,
+          "files": [
+            "snare_ghost_1.wav",
+            "snare_ghost_2.wav",
+            "snare_ghost_3.wav"
+          ]
+        },
+        {
+          "minVel": 46,
+          "maxVel": 80,
+          "files": [
+            "snare_soft_1.wav",
+            "snare_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 110,
+          "files": [
+            "snare_med_1.wav",
+            "snare_med_2.wav",
+            "snare_med_3.wav"
+          ]
+        },
+        {
+          "minVel": 111,
+          "maxVel": 127,
+          "files": [
+            "snare_hard_1.wav",
+            "snare_hard_2.wav",
+            "snare_hard_3.wav"
+          ]
+        }
+      ]
+    },
+    "rim": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 80,
+          "files": [
+            "rim_soft_1.wav",
+            "rim_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 127,
+          "files": [
+            "rim_hard_1.wav",
+            "rim_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "hhc": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 55,
+          "files": [
+            "hhc_soft_1.wav",
+            "hhc_soft_2.wav",
+            "hhc_soft_3.wav"
+          ]
+        },
+        {
+          "minVel": 56,
+          "maxVel": 95,
+          "files": [
+            "hhc_med_1.wav",
+            "hhc_med_2.wav",
+            "hhc_med_3.wav"
+          ]
+        },
+        {
+          "minVel": 96,
+          "maxVel": 127,
+          "files": [
+            "hhc_hard_1.wav",
+            "hhc_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "hho": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "hho_soft_1.wav",
+            "hho_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "hho_med_1.wav",
+            "hho_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "hho_hard_1.wav",
+            "hho_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "tom1": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "tom1_soft_1.wav",
+            "tom1_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "tom1_med_1.wav",
+            "tom1_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "tom1_hard_1.wav",
+            "tom1_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "tom2": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "tom3_soft_1.wav",
+            "tom3_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "tom3_med_1.wav",
+            "tom3_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "tom3_hard_1.wav",
+            "tom3_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "tom3": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "floor_tom2_soft_1.wav",
+            "floor_tom2_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "floor_tom2_med_1.wav",
+            "floor_tom2_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "floor_tom2_hard_1.wav",
+            "floor_tom2_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "crash": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 85,
+          "files": [
+            "crash1_med_1.wav",
+            "crash1_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 86,
+          "maxVel": 127,
+          "files": [
+            "crash1_hard_1.wav",
+            "crash1_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "ride": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "ride_soft_1.wav",
+            "ride_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "ride_med_1.wav",
+            "ride_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "ride_hard_1.wav",
+            "ride_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "cowbell": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 80,
+          "files": [
+            "perc1_soft_1.wav",
+            "perc1_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 127,
+          "files": [
+            "perc1_hard_1.wav",
+            "perc1_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "tambourine": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 80,
+          "files": [
+            "perc2_soft_1.wav",
+            "perc2_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 127,
+          "files": [
+            "perc2_hard_1.wav",
+            "perc2_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "congas": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "congas_soft_1.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "congas_med_1.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "congas_hard_1.wav"
+          ]
+        }
+      ]
+    },
+    "bongos": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "bongos_soft_1.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "bongos_med_1.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "bongos_hard_1.wav"
+          ]
+        }
+      ]
+    },
+    "shaker": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 80,
+          "files": [
+            "shaker_soft_1.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 127,
+          "files": [
+            "shaker_hard_1.wav"
+          ]
+        }
+      ]
+    }
+  },
+  "pieces": {
+    "kick": {
+      "note": 36,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 65,
+          "files": [
+            "kick_soft_1.wav",
+            "kick_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 66,
+          "maxVel": 105,
+          "files": [
+            "kick_med_1.wav",
+            "kick_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 106,
+          "maxVel": 127,
+          "files": [
+            "kick_hard_1.wav",
+            "kick_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "snare": {
+      "note": 38,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 45,
+          "files": [
+            "snare_ghost_1.wav",
+            "snare_ghost_2.wav",
+            "snare_ghost_3.wav"
+          ]
+        },
+        {
+          "minVel": 46,
+          "maxVel": 80,
+          "files": [
+            "snare_soft_1.wav",
+            "snare_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 110,
+          "files": [
+            "snare_med_1.wav",
+            "snare_med_2.wav",
+            "snare_med_3.wav"
+          ]
+        },
+        {
+          "minVel": 111,
+          "maxVel": 127,
+          "files": [
+            "snare_hard_1.wav",
+            "snare_hard_2.wav",
+            "snare_hard_3.wav"
+          ]
+        }
+      ]
+    },
+    "snare_rimshot": {
+      "note": 40,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 95,
+          "files": [
+            "snare_rimshot_med_1.wav",
+            "snare_rimshot_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 96,
+          "maxVel": 127,
+          "files": [
+            "snare_rimshot_hard_1.wav",
+            "snare_rimshot_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "rim": {
+      "note": 37,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 80,
+          "files": [
+            "rim_soft_1.wav",
+            "rim_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 127,
+          "files": [
+            "rim_hard_1.wav",
+            "rim_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "clap": {
+      "note": 39,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 80,
+          "files": [
+            "clap_soft_1.wav",
+            "clap_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 127,
+          "files": [
+            "clap_hard_1.wav",
+            "clap_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "hhc": {
+      "note": 42,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 55,
+          "files": [
+            "hhc_soft_1.wav",
+            "hhc_soft_2.wav",
+            "hhc_soft_3.wav"
+          ]
+        },
+        {
+          "minVel": 56,
+          "maxVel": 95,
+          "files": [
+            "hhc_med_1.wav",
+            "hhc_med_2.wav",
+            "hhc_med_3.wav"
+          ]
+        },
+        {
+          "minVel": 96,
+          "maxVel": 127,
+          "files": [
+            "hhc_hard_1.wav",
+            "hhc_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "hhp": {
+      "note": 44,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 80,
+          "files": [
+            "hhp_soft_1.wav",
+            "hhp_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 127,
+          "files": [
+            "hhp_hard_1.wav",
+            "hhp_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "hho": {
+      "note": 46,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "hho_soft_1.wav",
+            "hho_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "hho_med_1.wav",
+            "hho_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "hho_hard_1.wav",
+            "hho_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "tom1": {
+      "note": 50,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "tom1_soft_1.wav",
+            "tom1_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "tom1_med_1.wav",
+            "tom1_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "tom1_hard_1.wav",
+            "tom1_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "tom2": {
+      "note": 48,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "tom2_soft_1.wav",
+            "tom2_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "tom2_med_1.wav",
+            "tom2_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "tom2_hard_1.wav",
+            "tom2_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "tom3": {
+      "note": 45,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "tom3_soft_1.wav",
+            "tom3_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "tom3_med_1.wav",
+            "tom3_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "tom3_hard_1.wav",
+            "tom3_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "floor_tom2": {
+      "note": 41,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "floor_tom2_soft_1.wav",
+            "floor_tom2_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "floor_tom2_med_1.wav",
+            "floor_tom2_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "floor_tom2_hard_1.wav",
+            "floor_tom2_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "crash1": {
+      "note": 49,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 85,
+          "files": [
+            "crash1_med_1.wav",
+            "crash1_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 86,
+          "maxVel": 127,
+          "files": [
+            "crash1_hard_1.wav",
+            "crash1_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "crash2": {
+      "note": 57,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 85,
+          "files": [
+            "crash2_med_1.wav",
+            "crash2_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 86,
+          "maxVel": 127,
+          "files": [
+            "crash2_hard_1.wav",
+            "crash2_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "splash": {
+      "note": 55,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 85,
+          "files": [
+            "splash_med_1.wav",
+            "splash_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 86,
+          "maxVel": 127,
+          "files": [
+            "splash_hard_1.wav",
+            "splash_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "china": {
+      "note": 52,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 85,
+          "files": [
+            "china_med_1.wav",
+            "china_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 86,
+          "maxVel": 127,
+          "files": [
+            "china_hard_1.wav",
+            "china_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "ride": {
+      "note": 51,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 60,
+          "files": [
+            "ride_soft_1.wav",
+            "ride_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 61,
+          "maxVel": 100,
+          "files": [
+            "ride_med_1.wav",
+            "ride_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 101,
+          "maxVel": 127,
+          "files": [
+            "ride_hard_1.wav",
+            "ride_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "ride_bell": {
+      "note": 53,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 85,
+          "files": [
+            "ride_bell_med_1.wav",
+            "ride_bell_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 86,
+          "maxVel": 127,
+          "files": [
+            "ride_bell_hard_1.wav",
+            "ride_bell_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "ride_edge": {
+      "note": 59,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 85,
+          "files": [
+            "ride_edge_med_1.wav",
+            "ride_edge_med_2.wav"
+          ]
+        },
+        {
+          "minVel": 86,
+          "maxVel": 127,
+          "files": [
+            "ride_edge_hard_1.wav",
+            "ride_edge_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "perc1": {
+      "note": 56,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 80,
+          "files": [
+            "perc1_soft_1.wav",
+            "perc1_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 127,
+          "files": [
+            "perc1_hard_1.wav",
+            "perc1_hard_2.wav"
+          ]
+        }
+      ]
+    },
+    "perc2": {
+      "note": 54,
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 80,
+          "files": [
+            "perc2_soft_1.wav",
+            "perc2_soft_2.wav"
+          ]
+        },
+        {
+          "minVel": 81,
+          "maxVel": 127,
+          "files": [
+            "perc2_hard_1.wav",
+            "perc2_hard_2.wav"
+          ]
+        }
+      ]
+    }
+  }
+}

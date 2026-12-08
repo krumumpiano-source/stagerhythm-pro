@@ -1,0 +1,13 @@
+# Build/dev/cache artifacts not needed on GitHub Pages
+.impeccable/
+docs/
+midi-export/
+tools/
+worker/.wrangler/
+.wrangler/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+PLAN-KORG-PA-STYLE-BANK.md

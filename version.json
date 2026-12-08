@@ -1,0 +1,22 @@
+{
+  "name": "StageRhythm Pro",
+  "version": "1.0.0",
+  "releaseDate": "2026-12-08",
+  "summary": "เปิดตัว StageRhythm Pro v1.0.0 พร้อมชุดเสียงกลอง 6 ชุด, ระบบ Auto-Balance มิกเซอร์ตาม Ballad, ออฟไลน์ 100% และแจ้งเตือนอัปเดตอัตโนมัติบน iPad",
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-08",
+      "added": [
+        "ชุดเสียงกลอง 6 ชุดครบทั้ง 15 แชนเนล: Standard Kit, Acoustic Kit, Jazz Kit, Rock Kit, Soul Kit และ Electronic Kit",
+        "ระบบ Auto-Balance มิกเซอร์อัตโนมัติ (อ้างอิง Ballad / Soft Acoustic) พร้อมลดความดังฉาบ (Crash/Ride) อัตโนมัติในพรีเซ็ทที่ตีหนัก",
+        "ระบบแจ้งเตือนอัปเดตอัตโนมัติ (#updateNoticeBanner) พร้อมประวัติเวอร์ชันและปุ่มอัปเดตทันทีโดยไม่ขัดจังหวะขณะเล่นสด",
+        "รองรับการใช้งานเต็มจอแบบแอปบน iPad (PWA Offline 100%) พร้อมหน้าแนะนำบังคับติดตั้งลงหน้าจอโฮม"
+      ],
+      "fixed": [
+        "ปรับลูกส่ง (Fill 1–4) ของ Ska Beat, Reggae One Drop และ Swing Reggae ให้เข้ากับกรูฟต้นฉบับ",
+        "แก้ไขปุ่ม CUT ให้เป็นการ Cut 1 ห้องแบบไม่ลบโน้ต, แก้บัค Fader แนวตั้งในมิกเซอร์ และตรวจสอบความเสถียรทั้งระบบ"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c0d0e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StageRhythm" />
+  <title>StageRhythm Pro — Live Arranger Console</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- TOP HARDWARE STATUS BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-title"><span>STAGE</span>RHYTHM</div>
+      <span class="tag app-ver-tag" id="appVersionBadge">v1.0.0</span>
+      <button type="button" id="updateAvailablePill" class="update-pill-btn" title="มีเวอร์ชันใหม่พร้อมอัปเดต"></button>
+      <span class="tag rhythm-id" id="engineStatusDot">READY</span>
+      <span class="tag meter-flag" id="liveMeterBadge">4/4</span>
+      <span class="tag bar-flag" id="liveBarBadge">BAR 1/1</span>
+      <span class="topbar-song-name" id="currentRhythmTitle">Lukthung Jogae (Upbeat)</span>
+    </div>
+
+    <div class="beat-display">
+      <div class="beat-leds" id="beatLeds" aria-label="beat counter">
+        <span class="led downbeat active">1</span>
+        <span class="led">2</span>
+        <span class="led">3</span>
+        <span class="led">4</span>
+      </div>
+    </div>
+
+    <div class="topbar-safety">
+      <button type="button" id="btnStageLock" class="btn-lock" title="Lock screen to prevent accidental taps">
+        <span class="led-mini"></span>
+        <span class="btn-label">STAGE LOCK</span>
+      </button>
+      <div class="seg-tabs" role="tablist" aria-label="switch work mode">
+        <button type="button" id="navLive" class="seg-tab active" role="tab" aria-selected="true" aria-controls="pageLive">LIVE STAGE</button>
+        <button type="button" id="navMixer" class="seg-tab" role="tab" aria-selected="false" aria-controls="pageMixer">MIXER</button>
+        <button type="button" id="navStudio" class="seg-tab" role="tab" aria-selected="false" aria-controls="pageStudio">SETUP</button>
+      </div>
+      <div class="topbar-sound">
+        <select id="selLiveKit" title="Quick drum kit select" aria-label="Quick drum kit select"></select>
+        <div class="topbar-vel-group" title="Fixed Grid Velocity Formula (applies strictly to both Styles &amp; MIDI)">
+          <select id="selVelocityPreset" aria-label="Velocity Formula Preset"></select>
+          <button type="button" id="btnOpenVelocityModal" class="btn-sm btn-vel-edit" title="View / Edit 16-step Velocity Formula Grid">VEL</button>
+        </div>
+        <label class="topbar-vol" title="Master drum volume">DRUMS
+          <input type="range" id="rngLiveMaster" min="0" max="1.5" step="0.05" value="1" data-unity="true" aria-label="Master drum volume" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- AUTOMATIC UPDATE NOTIFICATION BANNER (non-intrusive for live gigs) -->
+  <div id="updateNoticeBanner" class="update-notice-banner" role="status" aria-live="polite" aria-label="Software Update Available">
+    <div class="update-notice-info">
+      <span class="update-notice-badge">🔔 UPDATE</span>
+      <strong id="updateBannerTitle">มีเวอร์ชันใหม่พร้อมอัปเดต</strong>
+      <span id="updateBannerSummary" class="update-notice-summary"></span>
+    </div>
+    <div class="update-notice-actions">
+      <button type="button" id="updateBannerApplyBtn" class="btn-sm btn-go">⬇ อัปเดตตอนนี้</button>
+      <button type="button" id="updateBannerNotesBtn" class="btn-sm">รายละเอียด</button>
+      <button type="button" id="updateBannerDismissBtn" class="btn-sm">ไว้ทีหลัง</button>
+    </div>
+  </div>
+
+  <main class="app-stage">
+    <!-- PAGE 1: FULL-BLEED 2-BAY ARRANGER STAGE CONSOLE -->
+    <div id="pageLive" class="page active" role="tabpanel" aria-labelledby="navLive">
+      <div class="split-console">
+        <!-- LEFT BAY: STYLE BANK / SETLIST / MIDI DRUM SEQUENCER -->
+        <aside class="pane left-bay" id="leftConsoleBay" data-mode-theme="styles">
+          <div class="pane-head">
+            <div class="deck-head-left">
+              <span class="pane-title" id="leftBayTitle">STYLE BANK</span>
+            </div>
+            <div class="seg-tabs" role="tablist" aria-label="style bank, setlist, or MIDI sequencer">
+              <button type="button" class="seg-tab rail-tab active" data-rail="bank" role="tab" aria-selected="true">STYLES</button>
+              <button type="button" class="seg-tab rail-tab" data-rail="setlist" role="tab" aria-selected="false">SETLIST</button>
+              <button type="button" class="seg-tab rail-tab" data-rail="midi" role="tab" aria-selected="false">MIDI / SEQ</button>
+            </div>
+          </div>
+
+          <!-- View 1 (Default): Searchable Style Bank -->
+          <div id="railBankView" class="rail-view active">
+            <div class="bank-search-row">
+              <input type="text" id="rhythmSearchInput" placeholder="Search rhythms..." aria-label="search rhythms" />
+              <button type="button" id="btnNewRhythm" class="btn-sm btn-teal">+ Rhythm</button>
+            </div>
+            <div id="rhythmCategoryBar" class="cat-pills" role="group" aria-label="rhythm categories">
+              <button type="button" class="cat-pill active" data-cat="all">All</button>
+              <button type="button" class="cat-pill" data-cat="pop">Pop</button>
+              <button type="button" class="cat-pill" data-cat="ballad">Ballad</button>
+              <button type="button" class="cat-pill" data-cat="dance">Dance</button>
+              <button type="button" class="cat-pill" data-cat="rock">Rock</button>
+              <button type="button" class="cat-pill" data-cat="funksoul">Soul / Funk</button>
+              <button type="button" class="cat-pill" data-cat="ballroom">Ballroom</button>
+              <button type="button" class="cat-pill" data-cat="country">Country</button>
+              <button type="button" class="cat-pill" data-cat="latin">Latin</button>
+              <button type="button" class="cat-pill" data-cat="latindance">Latin Dance</button>
+              <button type="button" class="cat-pill" data-cat="world">World</button>
+              <button type="button" class="cat-pill" data-cat="traditional">Traditional</button>
+              <button type="button" class="cat-pill" data-cat="movie">Movie &amp; Show</button>
+              <button type="button" class="cat-pill" data-cat="thai">Thai Local</button>
+            </div>
+            <div id="rhythmList" class="mpc-rhythm-grid"></div>
+          </div>
+
+          <!-- View 2: Setlist Queue -->
+          <div id="railSetlistView" class="rail-view">
+            <div class="now-playing-banner">
+              <div class="track-title-wrap">
+                <span class="track-kicker">NEXT IN SET</span>
+                <strong id="nextSongName">- No queue -</strong>
+              </div>
+              <div class="cue-nav">
+                <button type="button" id="btnPrevSong" class="btn-sm" title="previous song">PREV</button>
+                <button type="button" id="btnNextSong" class="btn-sm btn-live" title="next song on bar 1">NEXT</button>
+              </div>
+            </div>
+
+            <div class="setlist-selector-row">
+              <select id="setlistSelect" aria-label="select setlist"></select>
+              <button type="button" id="btnToggleSetlistEdit" class="btn-sm">Edit queue</button>
+            </div>
+
+            <div id="setlistEditTools" class="setlist-edit-tools collapsed">
+              <div class="row-2">
+                <button type="button" id="btnNewSetlist" class="btn-sm">+ New set</button>
+                <button type="button" id="btnAddCurrentToSetlist" class="btn-sm">+ Add this song</button>
+              </div>
+              <div class="row-3">
+                <button type="button" id="btnMoveSongUp" class="btn-sm">Up</button>
+                <button type="button" id="btnMoveSongDown" class="btn-sm">Down</button>
+                <button type="button" id="btnRemoveSongFromSetlist" class="btn-sm btn-stop">Remove</button>
+              </div>
+            </div>
+
+            <div id="setlistItems" class="song-list-stack"></div>
+          </div>
+
+          <!-- View 3: MIDI Drum Sequencer (Channel 10 Only — Extensible for Future Instruments) -->
+          <div id="railMidiView" class="rail-view">
+            <div class="now-playing-banner midi-oled">
+              <div class="track-title-wrap">
+                <span class="track-kicker">MIDI SEQUENCER · CH.10 DRUMS ONLY</span>
+                <strong id="midiPlayerTitle">No .mid file loaded</strong>
+                <span class="midi-ch-summary" id="midiChannelSummary">Load any multi-channel .mid file — plays Channel 10 Drums only</span>
+              </div>
+              <div class="midi-meta-flags">
+                <span class="tag" id="midiPlayerBarBadge">BAR 0 / 0</span>
+                <span class="tag meter-flag" id="midiPlayerTimeBadge">00:00 / 00:00</span>
+              </div>
+            </div>
+
+            <!-- Live Channel 10 Drum Activity LED Strip -->
+            <div class="midi-drum-strip" aria-label="Channel 10 drum activity">
+              <span class="midi-ch-badge">CH.10</span>
+              <div class="midi-drum-leds" id="midiDrumLeds">
+                <span class="drum-led" data-drum-group="kick">KICK</span>
+                <span class="drum-led" data-drum-group="snare">SNARE</span>
+                <span class="drum-led" data-drum-group="hat">HAT</span>
+                <span class="drum-led" data-drum-group="tom">TOM</span>
+                <span class="drum-led" data-drum-group="cymbal">CYM</span>
+                <span class="drum-led" data-drum-group="perc">PERC</span>
+              </div>
+            </div>
+
+            <!-- Scrub / Position Seek -->
+            <div class="midi-seek-box">
+              <input type="range" id="rngMidiSeek" min="0" max="1000" value="0" aria-label="MIDI song position" />
+            </div>
+
+            <!-- Transport & File Load Controls -->
+            <div class="midi-controls-bar">
+              <div class="midi-transport-btns">
+                <button type="button" id="btnMidiPlayPause" class="btn-sm btn-go">▶ PLAY</button>
+                <button type="button" id="btnMidiStop" class="btn-sm btn-stop">■ STOP</button>
+                <button type="button" id="btnMidiRewind" class="btn-sm" title="Rewind to bar 1">⏮</button>
+                <button type="button" id="btnMidiLoop" class="btn-sm">LOOP: OFF</button>
+                <button type="button" id="btnMidiMuteDrums" class="btn-sm">CH.10: ON</button>
+              </div>
+              <label class="btn-like btn-sm btn-teal midi-load-btn">
+                + Load .MID
+                <input type="file" id="fileMidiSongInput" multiple accept=".mid,.midi" hidden />
+              </label>
+            </div>
+
+            <!-- Speed / Live On-Stage BPM Control (Preserves Original Tempo by Default) -->
+            <div class="midi-tempo-bar">
+              <div class="midi-bpm-well">
+                <button type="button" id="btnMidiBpmDown" class="btn-sm btn-midi-step" aria-label="Decrease MIDI BPM">-1</button>
+                <div class="midi-bpm-readout">
+                  <strong id="midiLiveBpmBadge">--</strong>
+                  <small id="midiOrigBpmTag">ORIG --</small>
+                </div>
+                <button type="button" id="btnMidiBpmUp" class="btn-sm btn-midi-step" aria-label="Increase MIDI BPM">+1</button>
+                <button type="button" id="btnMidiTempoOrig" class="btn-sm btn-teal" title="Reset to original MIDI file BPM">ORIG</button>
+              </div>
+              <label class="range-inline midi-speed-slider">
+                <span id="valMidiSpeed">100%</span>
+                <input type="range" id="rngMidiSpeed" min="50" max="150" step="1" value="100" data-center="true" aria-label="MIDI playback speed" />
+              </label>
+            </div>
+
+            <!-- Smart MIDI Drum Processor: Auto-Clean · Auto-Trim · Count-In · Gap Hi-Hat · Groove Quantize · Auto-Normalize Velocity -->
+            <div class="midi-smart-bar" aria-label="Smart MIDI Drum Processing">
+              <button type="button" id="btnMidiCountIn" class="btn-sm btn-smart-on" title="Auto 1-bar Hi-Hat count-in (accents 3 &amp; 4) before song starts">COUNT-IN: ON</button>
+              <button type="button" id="btnMidiGapHiHat" class="btn-sm btn-smart-on" title="Auto Hi-Hat count (accents 3 &amp; 4) whenever drums stop playing">GAP HH: ON</button>
+              <button type="button" id="btnMidiAutoTrim" class="btn-sm btn-smart-on" title="Auto-trim silent empty lead-in bars so every song starts on Bar 1">TRIM: ON</button>
+              <button type="button" id="btnMidiAutoClean" class="btn-sm btn-smart-on" title="Automatically strip CC/SysEx/glitches &amp; duplicate hits">CLEAN: ON</button>
+              <label class="midi-quant-wrap" title="Groove Quantize Grid">
+                <span>GRID</span>
+                <select id="selMidiQuantize" aria-label="MIDI Quantize Grid">
+                  <option value="auto" selected>AUTO</option>
+                  <option value="16">1/16</option>
+                  <option value="8">1/8</option>
+                  <option value="12">1/8T</option>
+                  <option value="off">RAW</option>
+                </select>
+              </label>
+              <button type="button" id="btnMidiSmartVel" class="btn-sm btn-smart-on" title="Auto-normalize loudness, balance drum kit &amp; humanize velocity">NORM VEL: ON</button>
+            </div>
+
+            <!-- Compact Google Drive Offline MIDI Quick-Play (Setup lives in SETUP tab) -->
+            <div class="drive-quick-wrap" id="driveQuickWrap">
+              <div class="section-head" style="margin-bottom:5px;">
+                <span class="section-label">☁ DRIVE MIDI (<span id="driveQuickCount">0</span>)</span>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <span class="tag drive-offline-tag" id="driveQuickOfflineBadge">OFFLINE 0/0</span>
+                  <button type="button" id="btnOpenDriveSetup" class="btn-sm" title="ไปตั้งค่าลิ้งก์ Google Drive ในหน้า SETUP">⚙ ตั้งค่า</button>
+                </div>
+              </div>
+              <input type="text" id="driveQuickSearchInput" class="drive-quick-search" aria-label="Search Drive MIDI songs" placeholder="ค้นหาเพลง .mid จาก Google Drive เพื่อกดเล่น..." />
+              <div id="driveQuickList" class="drive-midi-list drive-quick-list"></div>
+            </div>
+
+            <!-- Loaded MIDI File Queue & Drag-Drop Zone -->
+            <div class="midi-playlist-wrap" id="midiDropZone">
+              <div class="section-head" style="margin-bottom:6px;">
+                <span class="section-label">MIDI FILES (TAP TO PLAY CH.10)</span>
+                <span class="dim-txt" id="midiPlaylistCount">0 files</span>
+              </div>
+              <div id="midiSongList" class="song-list-stack"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- RIGHT BAY: ARRANGER PERFORMANCE CONSOLE -->
+        <section class="pane right-bay" id="rhythmDeckBay" data-mode-theme="arranger">
+          <div class="pane-head">
+            <div class="deck-head-left">
+              <span class="pane-title">ARRANGER DECK</span>
+            </div>
+            <div class="deck-tools">
+              <span class="dim-txt pad-hold-hint">กดปุ่มค้างไว้เพื่อแก้ไขแพทเทิร์น</span>
+            </div>
+          </div>
+
+          <!-- DECK VIEW 1: ARRANGER ERGONOMIC CONSOLE (INTRO/ENDING TOP · FILL MID · MAIN A-D HERO BOTTOM) -->
+          <div id="deckPadsView" class="deck-view active">
+            <div class="pad-matrix arranger-matrix">
+              <!-- Row 1 (Compact): 4 INTRO (Cyan) -->
+              <div class="pad-row row-4 row-compact">
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="cyan" data-section="intro1">
+                  <span class="pad-tag">INTRO 1</span>
+                  <span class="pad-title" id="lbl_intro1">Intro 1</span>
+                  <span class="pad-meta" id="meta_intro1">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="cyan" data-section="intro2">
+                  <span class="pad-tag">INTRO 2</span>
+                  <span class="pad-title" id="lbl_intro2">Intro 2</span>
+                  <span class="pad-meta" id="meta_intro2">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="cyan" data-section="intro3">
+                  <span class="pad-tag">INTRO 3</span>
+                  <span class="pad-title" id="lbl_intro3">Intro 3</span>
+                  <span class="pad-meta" id="meta_intro3">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="cyan" data-section="intro4">
+                  <span class="pad-tag">INTRO 4</span>
+                  <span class="pad-title" id="lbl_intro4">Intro 4</span>
+                  <span class="pad-meta" id="meta_intro4">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+              </div>
+
+              <!-- Row 2 (Compact Guarded): 4 ENDING (Crimson — Safely away from bottom performance zone) -->
+              <div class="pad-row row-4 row-compact row-ending-guard">
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="crimson" data-section="ending1">
+                  <span class="pad-tag">ENDING 1</span>
+                  <span class="pad-title" id="lbl_ending1">Ending 1 (cut)</span>
+                  <span class="pad-meta" id="meta_ending1">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="crimson" data-section="ending2">
+                  <span class="pad-tag">ENDING 2</span>
+                  <span class="pad-title" id="lbl_ending2">Ending 2 (repeat)</span>
+                  <span class="pad-meta" id="meta_ending2">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="crimson" data-section="ending3">
+                  <span class="pad-tag">ENDING 3</span>
+                  <span class="pad-title" id="lbl_ending3">Ending 3 (slow)</span>
+                  <span class="pad-meta" id="meta_ending3">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="crimson" data-section="ending4">
+                  <span class="pad-tag">ENDING 4</span>
+                  <span class="pad-title" id="lbl_ending4">Ending 4 (finale)</span>
+                  <span class="pad-meta" id="meta_ending4">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+              </div>
+
+              <!-- Row 3 (Medium): 4 FILL-IN (Amber) -->
+              <div class="pad-row row-4 row-fill">
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="amber" data-section="fill1">
+                  <span class="pad-tag">FILL 1</span>
+                  <span class="pad-title" id="lbl_fill1">Fill 1 (soft)</span>
+                  <span class="pad-meta" id="meta_fill1">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="amber" data-section="fill2">
+                  <span class="pad-tag">FILL 2</span>
+                  <span class="pad-title" id="lbl_fill2">Fill 2 (medium)</span>
+                  <span class="pad-meta" id="meta_fill2">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="amber" data-section="fill3">
+                  <span class="pad-tag">FILL 3</span>
+                  <span class="pad-title" id="lbl_fill3">Fill 3 (build)</span>
+                  <span class="pad-meta" id="meta_fill3">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="amber" data-section="fill4">
+                  <span class="pad-tag">FILL 4</span>
+                  <span class="pad-title" id="lbl_fill4">Fill 4 (big)</span>
+                  <span class="pad-meta" id="meta_fill4">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+              </div>
+
+              <!-- Row 4 (HERO ROW — Bottom Ergonomic Zone): MAIN VARIATION A–D (Teal) -->
+              <div class="pad-row row-4 row-hero-var">
+                <button type="button" class="mpc-pad pad-btn active" data-pad-color="teal" data-section="var1">
+                  <span class="pad-tag">MAIN A</span>
+                  <span class="pad-title" id="lbl_var1">Var A</span>
+                  <span class="pad-meta" id="meta_var1">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="teal" data-section="var2">
+                  <span class="pad-tag">MAIN B</span>
+                  <span class="pad-title" id="lbl_var2">Pre-Chorus</span>
+                  <span class="pad-meta" id="meta_var2">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="teal" data-section="var3">
+                  <span class="pad-tag">MAIN C</span>
+                  <span class="pad-title" id="lbl_var3">Chorus</span>
+                  <span class="pad-meta" id="meta_var3">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+                <button type="button" class="mpc-pad pad-btn" data-pad-color="teal" data-section="var4">
+                  <span class="pad-tag">MAIN D</span>
+                  <span class="pad-title" id="lbl_var4">Solo / Break</span>
+                  <span class="pad-meta" id="meta_var4">4/4</span>
+                  <span class="hold-bar"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Arranger Performance Strip: BREAK / SYNC START / FADE OUT + 1-BAR CUT -->
+            <div class="arranger-action-strip">
+              <div class="arranger-core-btns">
+                <button type="button" id="btnBreak" class="arranger-btn btn-break" title="mute drums for 1 bar">BREAK</button>
+                <button type="button" id="btnSyncStart" class="arranger-btn btn-sync" title="tap Intro/Main to start">SYNC START</button>
+                <button type="button" id="btnFadeOut" class="arranger-btn btn-fade" title="fade out (3.2 seconds)">FADE OUT</button>
+              </div>
+              <div class="cut-cluster">
+                <span class="section-label">CUT</span>
+                <div class="cut-btn-group">
+                  <button type="button" class="cut-btn btn-sm" data-cut="2">2/4</button>
+                  <button type="button" class="cut-btn btn-sm" data-cut="3">3/4</button>
+                  <button type="button" class="cut-btn btn-sm" data-cut="5">5/4</button>
+                  <button type="button" class="cut-btn btn-sm" data-cut="6">6/8</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- PAGE 2: STUDIO ONE-STYLE MIX CONSOLE -->
+    <div id="pageMixer" class="page" role="tabpanel" aria-labelledby="navMixer">
+      <div class="s1-console-bay" data-mode-theme="mixer">
+        <!-- COMPACT CONSOLE TOOLBAR -->
+        <div class="s1-toolbar">
+          <div class="s1-toolbar-left">
+            <div class="mixer-group">
+              <label class="section-label" for="selActiveKit">KIT</label>
+              <select id="selActiveKit"></select>
+              <label class="btn-like btn-teal">
+                Load kit
+                <input type="file" id="fileImportKit" multiple accept=".json,audio/*" hidden />
+              </label>
+            </div>
+
+            <div class="mixer-group">
+              <label class="section-label" for="selMixerPreset">PRESET</label>
+              <select id="selMixerPreset"></select>
+              <button type="button" id="btnSaveMixerPreset" class="btn-sm">Save</button>
+              <button type="button" id="btnDeleteMixerPreset" class="btn-sm btn-stop">Delete</button>
+            </div>
+          </div>
+
+          <div class="s1-active-target-pill" id="s1ActiveTargetPill">
+            <span class="s1-target-kicker">EDITING</span>
+            <strong id="s1ActiveTargetName">MAIN OUT</strong>
+          </div>
+
+          <div class="s1-toolbar-right">
+            <button type="button" id="btnAutoBalanceMix" class="btn-sm btn-eq-on" title="Auto-balance mixer channels anchored to Ballad / Soft Acoustic when switching Velocity Presets">AUTO-BAL: ON</button>
+            <button type="button" id="btnAddBusGroup" class="btn-sm btn-teal">+ Add Bus Group</button>
+            <button type="button" id="btnRevPresetSnareTom" class="btn-sm">Rev Snare/Tom</button>
+            <label class="inline-check">
+              <input type="checkbox" id="chkGlobalMixAllSongs" />
+              <span>All rhythms</span>
+            </label>
+            <button type="button" id="btnResetAllMix" class="btn-sm btn-stop">Reset</button>
+          </div>
+        </div>
+
+        <!-- TOP 2-COLUMN LIVE ANALOG RACK: LEFT = EQ | RIGHT = COMPRESSOR (FOR SELECTED CHANNEL / BUS / MAIN) -->
+        <div class="s1-top-dual-rack" id="s1TopDualRack">
+          <!-- LEFT HALF: ANALOG EQ (PULTEC + CONSOLE) -->
+          <section class="s1-dual-panel" id="topEqPanel" aria-label="Analog EQ">
+            <div class="s1-dual-head">
+              <div class="s1-dual-title-wrap">
+                <span class="analog-mod-title">ANALOG EQ</span>
+                <span class="s1-dual-target-tag" id="topEqTargetTag">MAIN OUT</span>
+              </div>
+              <div class="s1-dual-actions">
+                <select id="selTopEqPreset" class="vst-preset-sel" aria-label="EQ preset">
+                  <option value="">Preset...</option>
+                  <option value="flat">Flat</option>
+                  <option value="kick_sub">Kick Sub + Click</option>
+                  <option value="snare_body">Snare Body + Snap</option>
+                  <option value="cymbal_air">Cymbal Silk Air</option>
+                  <option value="bus_smile">Bus Warm Smile</option>
+                </select>
+                <button type="button" id="btnTopEqToggle" class="btn-sm btn-eq-on">EQ: ON</button>
+              </div>
+            </div>
+
+            <div class="s1-eq-compact-grid">
+              <div class="s1-eq-col">
+                <label class="analog-ctrl">
+                  <span class="analog-ctrl-top"><span>LOW FREQ</span></span>
+                  <select id="selTopEqLowFreq" aria-label="Low frequency">
+                    <option value="30">30 Hz</option>
+                    <option value="60" selected>60 Hz</option>
+                    <option value="100">100 Hz</option>
+                  </select>
+                </label>
+                <label class="analog-ctrl">
+                  <span class="analog-ctrl-top"><span>LOW BOOST</span><b id="valTopEqLowBoost">+0.0 dB</b></span>
+                  <input type="range" id="rngTopEqLowBoost" min="0" max="12" step="0.5" value="0" />
+                </label>
+                <label class="analog-ctrl">
+                  <span class="analog-ctrl-top"><span>LOW ATTEN</span><b id="valTopEqLowAtten">-0.0 dB</b></span>
+                  <input type="range" id="rngTopEqLowAtten" min="0" max="10" step="0.5" value="0" />
+                </label>
+              </div>
+
+              <div class="s1-eq-col">
+                <label class="analog-ctrl">
+                  <span class="analog-ctrl-top"><span>MID FREQ</span><b id="valTopEqMidFreq">2.5 kHz</b></span>
+                  <input type="range" id="rngTopEqMidFreq" min="300" max="5000" step="50" value="2500" />
+                </label>
+                <label class="analog-ctrl">
+                  <span class="analog-ctrl-top"><span>MID GAIN (PROP-Q)</span><b id="valTopEqMidGain">0.0 dB</b></span>
+                  <input type="range" id="rngTopEqMidGain" min="-10" max="10" step="0.5" value="0" data-center="true" />
+                </label>
+              </div>
+
+              <div class="s1-eq-col">
+                <label class="analog-ctrl">
+                  <span class="analog-ctrl-top"><span>AIR FREQ</span></span>
+                  <select id="selTopEqHighFreq" aria-label="High air frequency">
+                    <option value="6000">6 kHz</option>
+                    <option value="10000" selected>10 kHz</option>
+                    <option value="14000">14 kHz</option>
+                  </select>
+                </label>
+                <label class="analog-ctrl">
+                  <span class="analog-ctrl-top"><span>HIGH AIR</span><b id="valTopEqHighGain">0.0 dB</b></span>
+                  <input type="range" id="rngTopEqHighGain" min="-8" max="10" step="0.5" value="0" data-center="true" />
+                </label>
+                <div class="s1-color-inline">
+                  <button type="button" id="btnTopColorToggle" class="btn-sm btn-eq-on" title="Toggle Analog Saturation">COLOR: ON</button>
+                  <select id="selTopColorMode" class="vst-preset-sel" aria-label="Analog saturation circuit">
+                    <option value="console">Console</option>
+                    <option value="tube">Tube</option>
+                    <option value="tape">Tape</option>
+                  </select>
+                  <input type="range" id="rngTopColorDrive" min="0" max="100" step="2" value="25" title="Analog Drive" aria-label="Analog Drive" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- RIGHT HALF: ANALOG COMPRESSOR (VCA / FET + LIVE VU METER) -->
+          <section class="s1-dual-panel" id="topCompPanel" aria-label="Analog Compressor">
+            <div class="s1-dual-head">
+              <div class="s1-dual-title-wrap">
+                <span class="analog-mod-title">ANALOG COMPRESSOR</span>
+                <span class="s1-dual-target-tag" id="topCompTargetTag">MAIN OUT</span>
+              </div>
+              <div class="s1-dual-actions">
+                <span class="analog-gr-readout" id="valTopCompGr">GR 0.0 dB</span>
+                <select id="selTopCompPreset" class="vst-preset-sel" aria-label="Compressor preset">
+                  <option value="">Preset...</option>
+                  <option value="punch_kick">Kick Punch (1176)</option>
+                  <option value="snare_crack">Snare Crack</option>
+                  <option value="ssl_glue">SSL Bus Glue</option>
+                  <option value="parallel_smash">Parallel Smash</option>
+                  <option value="gentle_level">Gentle Leveler</option>
+                </select>
+                <button type="button" id="btnTopCompToggle" class="btn-sm btn-eq-on">COMP: ON</button>
+              </div>
+            </div>
+
+            <div class="s1-comp-compact-grid">
+              <div class="s1-comp-left-col">
+                <div class="analog-vu-bezel">
+                  <canvas id="topCompVuCanvas" width="240" height="62" aria-label="Compressor Gain Reduction VU Meter"></canvas>
+                </div>
+                <label class="analog-ctrl">
+                  <span class="analog-ctrl-top"><span>THRESHOLD</span><b id="valTopCompThresh">-16 dB</b></span>
+                  <input type="range" id="rngTopCompThresh" min="-36" max="0" step="1" value="-16" />
+                </label>
+              </div>
+
+              <div class="s1-comp-right-col">
+                <div class="analog-step-row">
+                  <span class="analog-step-lbl">RATIO</span>
+                  <div class="analog-pills" id="grpTopCompRatio">
+                    <button type="button" class="analog-pill" data-val="2">2:1</button>
+                    <button type="button" class="analog-pill active" data-val="4">4:1</button>
+                    <button type="button" class="analog-pill" data-val="8">8:1</button>
+                    <button type="button" class="analog-pill" data-val="10">10:1</button>
+                  </div>
+                </div>
+                <div class="analog-step-row">
+                  <span class="analog-step-lbl">ATTACK</span>
+                  <div class="analog-pills" id="grpTopCompAttack">
+                    <button type="button" class="analog-pill" data-val="0.5">.5ms</button>
+                    <button type="button" class="analog-pill" data-val="3">3ms</button>
+                    <button type="button" class="analog-pill active" data-val="10">10ms</button>
+                    <button type="button" class="analog-pill" data-val="30">30ms</button>
+                  </div>
+                </div>
+                <div class="analog-step-row">
+                  <span class="analog-step-lbl">RELEASE</span>
+                  <div class="analog-pills" id="grpTopCompRelease">
+                    <button type="button" class="analog-pill" data-val="50">50ms</button>
+                    <button type="button" class="analog-pill active" data-val="100">100ms</button>
+                    <button type="button" class="analog-pill" data-val="300">300ms</button>
+                    <button type="button" class="analog-pill" data-val="600">600ms</button>
+                  </div>
+                </div>
+                <div class="analog-row-3">
+                  <label class="analog-ctrl">
+                    <span class="analog-ctrl-top"><span>KNEE</span><b id="valTopCompKnee">8 dB</b></span>
+                    <input type="range" id="rngTopCompKnee" min="0" max="18" step="1" value="8" />
+                  </label>
+                  <label class="analog-ctrl">
+                    <span class="analog-ctrl-top"><span>MAKEUP</span><b id="valTopCompMakeup">+2.0 dB</b></span>
+                    <input type="range" id="rngTopCompMakeup" min="0" max="12" step="0.5" value="2" />
+                  </label>
+                  <label class="analog-ctrl">
+                    <span class="analog-ctrl-top"><span>MIX</span><b id="valTopCompMix">85%</b></span>
+                    <input type="range" id="rngTopCompMix" min="0" max="100" step="5" value="85" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- FULL-WIDTH STUDIO ONE CONSOLE DECK: DRUM CHANNELS + BUS GROUPS + FX REVERB + MAIN OUT -->
+        <div class="s1-fader-deck">
+          <div class="s1-channels-scroll">
+            <div id="mixerChannels" class="digital-fader-bank s1-fader-bank"></div>
+            <div id="mixerBusChannels" class="s1-bus-bank"></div>
+          </div>
+
+          <!-- DOCKED FX REVERB CHANNEL STRIP -->
+          <aside class="s1-fx-strip" id="s1FxReverbStrip" aria-label="FX Reverb Return Channel">
+            <div class="s1-ch-identity s1-id-fx">
+              <span class="s1-ch-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" opacity="0.65"/><circle cx="12" cy="12" r="10" opacity="0.35"/></svg>
+              </span>
+              <span class="s1-ch-name-top">REVERB</span>
+            </div>
+
+            <div class="s1-fx-param-box">
+              <label class="analog-ctrl">
+                <span class="analog-ctrl-top"><span>DECAY</span><b id="valRevDecay">1.6s</b></span>
+                <input type="range" id="rngRevDecay" min="0.3" max="4.5" step="0.1" value="1.6" />
+              </label>
+            </div>
+
+            <div class="strip-ms-row">
+              <button type="button" id="btnFxReverbMute" class="btn-mute" title="Mute Reverb Return">M</button>
+            </div>
+
+            <div class="v-fader-well s1-master-fader-well">
+              <div class="v-fader-scale">
+                <span>120</span>
+                <span>80</span>
+                <span>40</span>
+                <span>0</span>
+              </div>
+              <input type="range" id="rngRevReturn" class="v-fader-input" min="0" max="1.2" step="0.05" value="0.35" aria-label="Reverb Return Level" />
+            </div>
+
+            <div class="fader-db-readout" id="valRevReturn">35%</div>
+            <div class="s1-fx-scribble">FX REVERB</div>
+          </aside>
+
+          <!-- DOCKED RIGHT-SIDE MAIN OUT MASTER CHANNEL -->
+          <aside class="s1-master-strip is-selected" id="s1MasterStrip" aria-label="Master Drum Bus Channel">
+            <div class="s1-ch-identity s1-id-main">
+              <span class="s1-ch-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18V6m5 12V10m5 8V4m5 14v-7"/></svg>
+              </span>
+              <span class="s1-ch-name-top">MAIN OUT</span>
+            </div>
+
+            <div class="s1-master-head">
+              <span class="s1-master-kicker">MASTER FX</span>
+              <button type="button" id="btnMasterStripPower" class="s1-insert-pwr is-on" title="Master Bus FX Bypass">ON</button>
+            </div>
+
+            <div class="s1-quick-fx-row">
+              <button type="button" id="btnMasterQuickEq" class="s1-fx-chip is-on" title="Edit Master EQ">EQ</button>
+              <button type="button" id="btnMasterQuickComp" class="s1-fx-chip is-on" title="Edit Master Compressor">COMP</button>
+            </div>
+
+            <div class="s1-master-gr-bar" title="Bus Compressor Gain Reduction">
+              <div class="s1-gr-fill" id="s1MasterGrFill"></div>
+            </div>
+
+            <div class="s1-master-fader-area">
+              <div class="s1-v-meter" aria-hidden="true">
+                <div class="s1-v-meter-fill" id="s1MasterMeterL"></div>
+              </div>
+              <div class="v-fader-well s1-master-fader-well">
+                <div class="v-fader-scale">
+                  <span>+3</span>
+                  <span>0</span>
+                  <span>-6</span>
+                  <span>-12</span>
+                  <span>-∞</span>
+                </div>
+                <input type="range" id="rngMixerMasterFader" class="v-fader-input" min="0" max="1.5" step="0.02" value="1" data-unity="true" aria-label="Master Bus Fader" />
+              </div>
+              <div class="s1-v-meter" aria-hidden="true">
+                <div class="s1-v-meter-fill" id="s1MasterMeterR"></div>
+              </div>
+            </div>
+
+            <div class="fader-db-readout" id="valMixerMasterDb">0.0 dB</div>
+            <button type="button" class="s1-master-scribble" id="btnSelectMasterStrip" title="Select MAIN OUT for EQ & Compressor">MAIN OUT</button>
+          </aside>
+        </div>
+      </div>
+
+      <!-- FLOATING VST PLUGIN WINDOW (OPENS WHEN CLICKING ANY INSERT OR SAMPLE EDIT) -->
+      <div id="vstPluginBackdrop" class="vst-backdrop" role="dialog" aria-modal="true" aria-labelledby="vstPluginTitle">
+        <div class="vst-window">
+          <div class="vst-window-head">
+            <div class="dsp-ch-badge">
+              <span class="dsp-kicker" id="vstPluginKicker">INSERT PLUGIN</span>
+              <strong id="vstPluginTitle">VCA / FET COMPRESSOR</strong>
+            </div>
+            <div class="vst-head-actions">
+              <select id="selVstPreset" class="vst-preset-sel" aria-label="Plugin preset"></select>
+              <button type="button" id="btnVstPower" class="btn-sm btn-eq-on">ON</button>
+              <button type="button" id="btnVstClose" class="btn-sm">✕</button>
+            </div>
+          </div>
+          <div id="vstPluginBody" class="vst-window-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 3: SETUP & PATTERN EDITOR -->
+    <div id="pageStudio" class="page" role="tabpanel" aria-labelledby="navStudio">
+      <div class="studio-bay" data-mode-theme="studio">
+        <div class="studio-toolbar">
+          <div class="seg-tabs studio-subtabs" role="tablist" aria-label="setup tools">
+            <button type="button" class="seg-tab subtab active" data-sub="settings" role="tab" aria-selected="true">⚙ ตั้งค่า &amp; Google Drive</button>
+            <button type="button" class="seg-tab subtab" data-sub="grid" role="tab" aria-selected="false">🥁 แก้ไขแพทเทิร์น</button>
+            <button type="button" class="seg-tab subtab" data-sub="midi" role="tab" aria-selected="false">✂ MIDI Slicer</button>
+          </div>
+
+          <div class="studio-target is-hidden" id="studioPatternTools">
+            <div class="field-inline">
+              <label for="editSectionSelect">Section</label>
+              <select id="editSectionSelect"></select>
+            </div>
+            <div class="field-inline">
+              <label for="editSectionMeter">Meter</label>
+              <select id="editSectionMeter">
+                <option value="4">4/4 (16 Steps)</option>
+                <option value="2">2/4 (8 Steps)</option>
+                <option value="3">3/4 (12 Steps)</option>
+                <option value="5">5/4 (20 Steps)</option>
+                <option value="6">6/8 (12 Steps)</option>
+              </select>
+            </div>
+            <div class="field-inline">
+              <label for="editSectionBars">Bars</label>
+              <select id="editSectionBars">
+                <option value="1">1 bar</option>
+                <option value="2">2 bars</option>
+                <option value="4">4 bars</option>
+              </select>
+            </div>
+            <button type="button" id="btnStudioUndo" class="btn-sm" disabled title="undo last edit (Ctrl+Z)">↶ Undo</button>
+            <button type="button" id="btnCopySection" class="btn-sm">Copy section</button>
+            <button type="button" id="btnClearPattern" class="btn-sm btn-stop">Clear notes</button>
+          </div>
+        </div>
+
+        <!-- Sub 1: Grid & Live Drummer -->
+        <section id="sub_grid" class="subview">
+          <div class="studio-strip">
+            <div class="control-item">
+              <label for="selDrummerStyle">STYLE</label>
+              <select id="selDrummerStyle">
+                <option value="pop">Pop (clean, flowing)</option>
+                <option value="funk" selected>Funk (tight groove, flowing ghosts)</option>
+                <option value="rock">Rock (powerful, punchy)</option>
+                <option value="lukthung">Lukthung / Samcha (upbeats)</option>
+                <option value="jazz">Jazz Swing (ride feather)</option>
+                <option value="bossa">Bossa Nova (Cross-Stick 2/4)</option>
+                <option value="shuffle">Blues / Half-Time Shuffle</option>
+                <option value="metal">Metal (heavy 8th kick)</option>
+                <option value="reggae">Reggae One-Drop</option>
+                <option value="ska">Ska (upbeat skank)</option>
+                <option value="disco">Disco Four-on-the-Floor</option>
+                <option value="country">Country Train Beat</option>
+                <option value="samba">Samba (latin)</option>
+                <option value="salsa">Salsa (Clave)</option>
+                <option value="hiphop">Hip-Hop Boom-Bap</option>
+                <option value="ballad">Ballad Half-Time</option>
+                <option value="punk">Punk (fast)</option>
+                <option value="soul">Soul / Motown</option>
+                <option value="waltz">Waltz (3/4 um-pah-pah)</option>
+                <option value="foxtrot">Foxtrot / Quickstep (swing)</option>
+                <option value="tango">Tango (habanera)</option>
+                <option value="polka">Polka (oom-pah)</option>
+                <option value="house">House / EDM (four-on-floor)</option>
+                <option value="trap">Trap (half-time 16ths)</option>
+                <option value="brush">Brush Ballad (subtle sweep)</option>
+                <option value="reggaeton">Reggaeton / Dembow</option>
+                <option value="march">March (military)</option>
+                <option value="samcha">Sam Cha (relaxed)</option>
+                <option value="samcha_e">Sam Cha (energetic)</option>
+                <option value="ramwong">Ramwong (2/4)</option>
+                <option value="mayong">Ma Yong (2/4 offbeat)</option>
+                <option value="isan">Isan / Mor Lam (2/4)</option>
+                <option value="bolero">Bolero (slow Latin)</option>
+                <option value="bighin">Beguine</option>
+                <option value="talung">Talung</option>
+                <option value="guaracha">Guaracha (2/4)</option>
+              </select>
+            </div>
+            <div class="control-item range-item">
+              <label for="rngDrummerDensity">DENSITY <b id="valDrummerDensity">65%</b></label>
+              <input type="range" id="rngDrummerDensity" min="20" max="100" step="5" value="65" />
+            </div>
+            <div class="action-cluster">
+              <button type="button" id="btnAddGhostAndNotes" class="btn-sm btn-teal">Add Ghost Notes</button>
+              <button type="button" id="btnBuildStyleGroove" class="btn-sm">Rebuild Groove</button>
+              <button type="button" id="btnGenerateStyleFill" class="btn-sm btn-arm">Generate Fill</button>
+            </div>
+          </div>
+
+          <div class="studio-strip">
+            <div class="control-item range-item">
+              <label for="rngSwing">SWING <b id="valSwing">50%</b></label>
+              <input type="range" id="rngSwing" min="50" max="78" value="50" />
+            </div>
+            <div class="control-item range-item">
+              <label for="rngPocket">POCKET <b id="valPocket">+6ms</b></label>
+              <input type="range" id="rngPocket" min="-15" max="20" value="6" />
+            </div>
+            <div class="control-item range-item">
+              <label for="rngHumanize">HUMANIZE <b id="valHumanize">0ms</b></label>
+              <input type="range" id="rngHumanize" min="0" max="8" step="0.5" value="0" />
+            </div>
+            <div class="control-item">
+              <label for="selVelFormula">VELOCITY</label>
+              <select id="selVelFormula">
+                <option value="none">Keep original</option>
+                <option value="pop">Tight Studio (1-3 / snare 2-4)</option>
+                <option value="lukthung">Lukthung / Ramwong (upbeats)</option>
+                <option value="funk">Laid-Back Funk (soft ghosts)</option>
+                <option value="humanize">Humanize (natural random)</option>
+              </select>
+            </div>
+            <button type="button" id="btnApplyGroove" class="btn-sm btn-teal">Apply Velocity Formula</button>
+          </div>
+
+          <div class="studio-strip">
+            <div class="control-item">
+              <label for="selPowerHand">POWER HAND</label>
+              <select id="selPowerHand">
+                <option value="hhc">Closed HH</option>
+                <option value="hho">Open HH</option>
+                <option value="ride" selected>Ride</option>
+                <option value="cowbell">Cowbell</option>
+                <option value="tambourine">Tambourine</option>
+                <option value="congas">Congas</option>
+                <option value="bongos">Bongos</option>
+                <option value="shaker">Shaker</option>
+              </select>
+              <button type="button" id="btnApplyPowerHand" class="btn-sm btn-teal">Move Power Hand</button>
+            </div>
+            <div class="action-cluster">
+              <span class="section-label">AMOUNT:</span>
+              <button type="button" class="btn-sm btn-lane-amount" data-amount-lane="kick" data-amount-delta="-1">Kick −</button>
+              <button type="button" class="btn-sm btn-lane-amount" data-amount-lane="kick" data-amount-delta="1">Kick +</button>
+              <button type="button" class="btn-sm btn-lane-amount" data-amount-lane="snare" data-amount-delta="-1">Snare −</button>
+              <button type="button" class="btn-sm btn-lane-amount" data-amount-lane="snare" data-amount-delta="1">Snare +</button>
+              <button type="button" class="btn-sm btn-lane-amount" data-amount-lane="hat" data-amount-delta="-1">Hat −</button>
+              <button type="button" class="btn-sm btn-lane-amount" data-amount-lane="hat" data-amount-delta="1">Hat +</button>
+            </div>
+          </div>
+
+          <div class="grid-wrapper">
+            <table class="drum-grid" id="drumGridTable"></table>
+          </div>
+        </section>
+
+        <!-- Sub 2: MIDI Slicer -->
+        <section id="sub_midi" class="subview">
+          <div class="console-section">
+            <div class="section-head"><span class="section-label">MIDI FILE SLICER (.MID) → SECTION</span></div>
+            <div class="form-row">
+              <input type="file" id="fileMidiInput" accept=".mid,.midi" />
+              <span id="midiFileInfo" class="dim-txt">No MIDI file selected</span>
+            </div>
+            <div class="form-row">
+              <label class="field-inline">START BAR <input type="number" id="midiStartBar" value="1" min="1" /></label>
+              <label class="field-inline">END BAR <input type="number" id="midiEndBar" value="2" min="1" /></label>
+              <label class="field-inline">QUANTIZE
+                <select id="midiQuantize">
+                  <option value="16">1/16 Note</option>
+                  <option value="8">1/8 Note</option>
+                  <option value="0">No quantize</option>
+                </select>
+              </label>
+              <label class="inline-check">
+                <input type="checkbox" id="chkMidiDrumChOnly" checked />
+                <span>Drums Ch.10 only</span>
+              </label>
+              <label class="inline-check">
+                <input type="checkbox" id="chkMidiPreserveFeel" checked />
+                <span>Keep drum feel (micro-timing)</span>
+              </label>
+              <button type="button" id="btnImportMidiSlice" class="btn-sm btn-teal">Slice bars into this section</button>
+            </div>
+          </div>
+
+          <div class="console-section" style="margin-top:12px;">
+            <div class="section-head"><span class="section-label">EZDRUMMER 3 BATCH IMPORT (auto-assign multiple .MID files to sections)</span></div>
+            <p class="dim-txt" style="margin:6px 0 10px;">
+              Select multiple .mid files from the EZdrummer 3 library (e.g. Intro, Verse, Pre-Chorus, Chorus, Bridge, Fills, Ending). The app maps articulation notes, preserves micro-timing and assigns them to sections automatically.
+            </p>
+            <div class="form-row">
+              <label class="btn-like btn-teal">
+                Select .mid files (multiple)
+                <input type="file" id="fileEzBatchMidiInput" multiple accept=".mid,.midi" hidden />
+              </label>
+              <span id="ezBatchMidiStatus" class="dim-txt">Supports EZdrummer / Toontrack filenames</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sub 3: All Settings & Google Drive Sync (Default SETUP Tab) -->
+        <section id="sub_settings" class="subview active">
+          <div class="settings-grid">
+            <div class="console-section settings-span-full" id="driveMidiPanel">
+              <div class="drive-midi-head">
+                <div class="drive-midi-head-left">
+                  <span class="section-label">☁ GOOGLE DRIVE MIDI SYNC &amp; OFFLINE (<span id="driveMidiCountBadge">0</span>)</span>
+                  <span class="tag drive-offline-tag" id="driveMidiOfflineBadge">OFFLINE 0/0</span>
+                  <span class="tag" id="driveMidiStorageBadge">0 KB</span>
+                </div>
+                <div class="drive-midi-toolbar">
+                  <button type="button" id="btnDriveMidiSyncNow" class="btn-sm">↻ SYNC</button>
+                  <button type="button" id="btnDriveMidiDownloadAll" class="btn-sm btn-go" title="ดาวน์โหลดไฟล์ .mid ทั้งหมดเก็บลงเครื่องเพื่อเล่นออฟไลน์">⬇ โหลดทั้งหมด</button>
+                  <button type="button" id="btnDriveMidiAutoCache" class="btn-sm" aria-pressed="false" title="ดาวน์โหลดเพลงออฟไลน์อัตโนมัติเมื่อต่ออินเทอร์เน็ต">AUTO: OFF</button>
+                  <button type="button" id="btnDriveMidiCleanOrphans" class="btn-sm btn-stop" style="display:none;" title="ลบไฟล์แคชเก่าที่ไม่มีอยู่ในโฟลเดอร์ปัจจุบันแล้ว">ล้างเก่า</button>
+                </div>
+              </div>
+
+              <div class="drive-midi-body" id="driveMidiPanelBody" style="margin-top:8px;">
+                <div class="drive-midi-link-row">
+                  <input type="url" id="driveMidiLinkInput" aria-label="Google Drive folder or MIDI file link" placeholder="วางลิ้งก์โฟลเดอร์ หรือไฟล์ .mid จาก Google Drive (ตั้งค่าแชร์: ทุกคนที่มีลิ้งก์ดูได้)..." />
+                  <button type="button" id="btnDriveMidiSaveSync" class="btn-sm btn-teal">บันทึก &amp; ซิงก์</button>
+                  <button type="button" id="btnDriveMidiClear" class="btn-sm" title="ล้างลิ้งก์ Google Drive">ล้างลิ้งก์</button>
+                </div>
+
+                <div class="drive-midi-progress-wrap" id="driveMidiProgressWrap" style="display:none;">
+                  <div class="drive-midi-progress-meta">
+                    <span id="driveMidiProgressLabel">กำลังดาวน์โหลด...</span>
+                    <span id="driveMidiProgressPct">0%</span>
+                  </div>
+                  <div class="drive-midi-progress-track">
+                    <div class="drive-midi-progress-bar" id="driveMidiProgressBar"></div>
+                  </div>
+                </div>
+
+                <div class="dim-txt drive-midi-meta-text" id="driveMidiMetaText">วางลิ้งก์โฟลเดอร์หรือไฟล์ .mid จาก Google Drive (แชร์แบบ: ทุกคนที่มีลิ้งก์ดูได้) เพื่อโหลดเล่นออฟไลน์</div>
+
+                <div class="drive-midi-filter-row">
+                  <input type="text" id="driveMidiSearchInput" aria-label="Search Google Drive MIDI files" placeholder="ค้นหาเพลง .mid ใน Google Drive..." />
+                  <div class="drive-midi-filter-btns">
+                    <button type="button" class="btn-sm btn-teal" data-drive-midi-filter="all">ทั้งหมด</button>
+                    <button type="button" class="btn-sm" data-drive-midi-filter="offline">✓ ออฟไลน์</button>
+                    <button type="button" class="btn-sm" data-drive-midi-filter="cloud">☁ คลาวด์</button>
+                  </div>
+                </div>
+
+                <div id="driveMidiList" class="drive-midi-list drive-midi-list-setup"></div>
+              </div>
+            </div>
+
+            <div class="console-section">
+              <div class="section-head">
+                <span class="section-label">APP VERSION &amp; OFFLINE PWA</span>
+                <span class="tag" id="offlineReadyBadge">ONLINE</span>
+              </div>
+              <div class="form-row" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;">
+                <strong id="settingsAppVersionLabel" style="font-family:var(--font-mono);font-size:0.82rem;color:var(--brand-hi);">StageRhythm Pro · v1.0.0</strong>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" id="btnCheckAppUpdate" class="btn-sm btn-teal">↻ ตรวจหาอัปเดต</button>
+                  <button type="button" id="btnViewReleaseNotes" class="btn-sm">รายละเอียดเวอร์ชัน</button>
+                </div>
+              </div>
+              <p id="appUpdateStatusText" class="dim-txt" style="margin:8px 0 0;">ระบบตรวจสอบอัปเดตอัตโนมัติเมื่อเชื่อมต่อ Wi-Fi / อินเทอร์เน็ต</p>
+            </div>
+
+            <div class="console-section">
+              <div class="section-head"><span class="section-label">AUDIO ROUTING L / R</span></div>
+              <div class="radio-list">
+                <label><input type="radio" name="routingMode" value="stereo_no_click" checked /> <span>Drums Stereo L-R (no click)</span></label>
+                <label><input type="radio" name="routingMode" value="drums_L_click_R" /> <span>Drums L / Click R</span></label>
+                <label><input type="radio" name="routingMode" value="click_L_drums_R" /> <span>Click L / Drums R</span></label>
+                <label><input type="radio" name="routingMode" value="both_with_click" /> <span>Drums + Click both L/R (rehearsal)</span></label>
+              </div>
+              <div class="form-row" style="margin-top:14px;">
+                <label class="range-inline">MASTER DRUMS <input type="range" id="rngMasterDrum" min="0" max="1.5" step="0.05" value="1" data-unity="true" /></label>
+                <label class="range-inline">MASTER CLICK <input type="range" id="rngMasterClick" min="0" max="1.5" step="0.05" value="0.8" data-unity="true" /></label>
+              </div>
+            </div>
+
+            <div class="console-section">
+              <div class="section-head">
+                <span class="section-label">AUTO-FILL ROUTING &amp; PAD LABELS</span>
+                <button type="button" id="btnRenameButtons" class="btn-sm">เปลี่ยนชื่อปุ่ม Pad</button>
+              </div>
+              <p class="dim-txt" style="margin:6px 0 8px;">กำหนด Fill อัตโนมัติเมื่อเปลี่ยนท่อน และกดค้างที่ปุ่ม Pad หน้า Live Stage เพื่อแก้ไขแพทเทิร์นของท่อนนั้นได้ทันที</p>
+              <div id="autoFillMapGrid" class="autofill-map-grid"></div>
+            </div>
+
+            <div class="console-section">
+              <div class="section-head"><span class="section-label">BLUETOOTH HID / MIDI FOOT SWITCH</span></div>
+              <p id="midiDeviceStatus" class="dim-txt" style="margin:6px 0 0;">Detecting devices...</p>
+              <div id="pedalBindings" class="pedal-list"></div>
+            </div>
+
+            <div class="console-section">
+              <div class="section-head"><span class="section-label">BACKUP &amp; RESTORE (.JSON)</span></div>
+              <p class="dim-txt" style="margin:6px 0 10px;">Back up all rhythms, setlists, mixer and foot switch bindings</p>
+              <div class="form-row">
+                <button type="button" id="btnExportBackup" class="btn-sm btn-teal">Download backup</button>
+              </div>
+              <div class="form-row">
+                <label class="dim-txt">Restore from file: <input type="file" id="fileImportBackup" accept=".json" /></label>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- PERSISTENT GLOBAL TRANSPORT DOCK (AVAILABLE IN BOTH LIVE STAGE & STUDIO) -->
+  <footer class="transport-dock global-transport">
+    <div class="tempo-well">
+      <button type="button" id="btnBpmDown" class="btn-sm btn-step" aria-label="decrease BPM">-1</button>
+      <div class="bpm-screen">
+        <span id="bpmValue">124</span>
+        <small>BPM</small>
+      </div>
+      <button type="button" id="btnBpmUp" class="btn-sm btn-step" aria-label="increase BPM">+1</button>
+      <button type="button" id="btnTapTempo" class="btn-sm btn-arm">TAP</button>
+      <button type="button" id="btnTempoLock" class="btn-sm btn-tempo-lock" title="lock BPM across rhythms for medley">LOCK</button>
+    </div>
+
+    <div class="dock-switches">
+      <label class="hw-switch">
+        <span>COUNT-IN</span>
+        <select id="selCountIn" aria-label="count-in before play">
+          <option value="0">Close</option>
+          <option value="1">1 bar</option>
+          <option value="2">2 bars</option>
+        </select>
+      </label>
+      <label class="hw-switch check-switch">
+        <input type="checkbox" id="chkAutoFill" checked />
+        <span>AUTO-FILL</span>
+      </label>
+    </div>
+
+    <!-- EMERGENCY START / STOP ALWAYS ACCESSIBLE AT BOTTOM-RIGHT -->
+    <button type="button" id="btnStartStop" class="btn-hero btn-go btn-transport">START</button>
+  </footer>
+
+  <!-- iPad PWA-safe Custom Modal -->
+  <div id="appModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
+    <div class="modal-card">
+      <h3 id="appModalTitle">Settings</h3>
+      <div id="appModalBody"></div>
+      <div class="modal-actions">
+        <button type="button" id="appModalCancel" class="btn-sm">Cancel</button>
+        <button type="button" id="appModalConfirm" class="btn-sm btn-teal">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Grid Velocity Formula Editor Modal (15 Drum Pieces × 16 Steps) -->
+  <div id="velocityPresetBackdrop" class="modal-backdrop vel-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="velModalTitle">
+    <div class="vel-modal-card">
+      <div class="vel-modal-head">
+        <div class="vel-modal-title-wrap">
+          <h3 id="velModalTitle">FIXED VELOCITY FORMULA</h3>
+          <span class="tag vel-strict-badge" id="velModalStatusBadge">OFF</span>
+        </div>
+        <button type="button" id="btnCloseVelModal" class="btn-sm" aria-label="Close velocity formula editor">✕</button>
+      </div>
+
+      <div class="vel-modal-toolbar">
+        <div class="vel-toolbar-left">
+          <label class="vel-lbl" for="selVelModalPreset">PRESET</label>
+          <select id="selVelModalPreset" aria-label="Select Velocity Formula Preset"></select>
+        </div>
+        <div class="vel-toolbar-actions">
+          <button type="button" id="btnVelSave" class="btn-sm btn-teal">Save</button>
+          <button type="button" id="btnVelSaveAs" class="btn-sm">Save As</button>
+          <button type="button" id="btnVelReset" class="btn-sm">Reset</button>
+          <button type="button" id="btnVelDelete" class="btn-sm btn-stop">Delete</button>
+        </div>
+      </div>
+
+      <div class="vel-modal-meta">
+        <span id="velModalDesc" class="dim-txt">เมื่อเปิดใช้สูตร ทั้งจังหวะ (Styles) และระบบเล่นไฟล์ MIDI จะเล่นตรงตามค่าเวโลซิตี้ในตารางนี้ 100%</span>
+        <div class="vel-tier-legend" aria-label="Velocity dynamic layers">
+          <span class="vel-chip vel-tier-ghost">Ghost 1–45</span>
+          <span class="vel-chip vel-tier-soft">Soft 46–75</span>
+          <span class="vel-chip vel-tier-med">Med 76–105</span>
+          <span class="vel-chip vel-tier-hard">Hard 106–127</span>
+        </div>
+      </div>
+
+      <div class="vel-matrix-wrap" id="velMatrixWrap"></div>
+
+      <div class="vel-modal-foot">
+        <span class="dim-txt">คลิกตัวเลขเพื่อแก้สด (ฟังผลทันที) · กด ▶ เพื่อลองฟังเสียงแต่ละชิ้น · กด = เพื่อตั้งค่าคงที่ทั้งแถว</span>
+        <button type="button" id="btnVelModalDone" class="btn-sm btn-teal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RELEASE NOTES & UPDATE MODAL -->
+  <div id="updateModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+    <div class="modal-card update-modal-card">
+      <div class="update-modal-head">
+        <div>
+          <h3 id="updateModalTitle" style="margin:0;">อัปเดตซอฟต์แวร์ StageRhythm Pro</h3>
+          <span id="updateModalBadge" class="tag" style="margin-top:4px;display:inline-block;">v1.0.0</span>
+        </div>
+        <button type="button" id="updateModalCloseBtn" class="btn-sm">✕</button>
+      </div>
+      <div id="updateModalBody" class="update-modal-body"></div>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button type="button" id="updateModalLaterBtn" class="btn-sm">ปิด</button>
+        <button type="button" id="applyAppUpdateBtn" class="btn-sm btn-go" style="display:none;">⬇ อัปเดตตอนนี้</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORCED iPAD / iOS HOME SCREEN INSTALL GATE -->
+  <div id="ipadInstallGate" class="ipad-install-gate" role="dialog" aria-modal="true" aria-labelledby="ipadGateTitle">
+    <div class="ipad-gate-card">
+      <img src="./icon-180.png" alt="StageRhythm Pro Icon" class="ipad-gate-icon" width="76" height="76" />
+      <div class="ipad-gate-kicker">IPAD STANDALONE APP REQUIRED · v1.0.0</div>
+      <h2 id="ipadGateTitle" class="ipad-gate-title">กรุณาติดตั้งลงหน้าจอโฮมก่อนใช้งาน</h2>
+      <p class="ipad-gate-desc">
+        เพื่อให้ <strong>StageRhythm Pro</strong> ทำงานเต็มหน้าจอ ไม่มีแถบ Safari บังปุ่ม เสียงไม่สะดุด และใช้งานได้แบบ <strong>ออฟไลน์ 100%</strong> บนเวที
+      </p>
+      <ol class="ipad-gate-steps">
+        <li>
+          <span class="step-num">1</span>
+          <div>เปิดลิงก์นี้ด้วยแอป <strong>Safari</strong> แล้วแตะปุ่ม <strong>แชร์ (Share ⬆️)</strong> ที่มุมขวาบนของหน้าจอ</div>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <div>เลื่อนลงแล้วเลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong></div>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <div>กด <strong>"เพิ่ม" (Add)</strong> จากนั้นปิด Safari แล้วเปิดแอป <strong>StageRhythm</strong> จากไอคอนบนหน้าจอโฮม iPad</div>
+        </li>
+      </ol>
+      <div class="ipad-gate-foot">
+        ระบบจะปลดล็อกเข้าหน้าเล่นสดอัตโนมัติทันทีเมื่อเปิดจากไอคอนบนหน้าจอโฮม ✓
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
