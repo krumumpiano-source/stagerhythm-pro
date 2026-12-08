@@ -2,7 +2,7 @@
 // Modeled after SoulCiety Stage Console's live-safe update architecture.
 
 export const APP_NAME = 'StageRhythm Pro';
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.0.2';
 
 const LOCAL_FALLBACK_MANIFEST = {
   name: APP_NAME,

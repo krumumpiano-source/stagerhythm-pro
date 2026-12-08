@@ -820,7 +820,12 @@ export class RhythmAudioEngine {
           }
         }
 
-        const microOffset = (n.offsetMs || 0) / 1000;
+        // Live POCKET offset: apply rhythm.pocketMs to snare/rim backbeats when note has no custom offsetMs
+        const isBackbeatLane = n.laneId === 'snare' || n.laneId === 'rim';
+        const livePocketMs = (isBackbeatLane && !n.offsetMs && Number.isFinite(Number(this.rhythm.pocketMs)))
+          ? Number(this.rhythm.pocketMs)
+          : 0;
+        const microOffset = ((n.offsetMs || 0) + livePocketMs) / 1000;
         const playTime = Math.max(this.ctx.currentTime, time + effectiveSwingDelay + microOffset + humanJitter);
         const formulaVel = resolvePresetVelocity(this.velocityPreset, n.laneId, stepInBar, this.activeBeatsInBar);
         let vel;

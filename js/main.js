@@ -1118,12 +1118,17 @@ function syncTransportUI() {
   updateArrangerButtonsUI();
 }
 
+function clearGridPlayhead() {
+  document.querySelectorAll('.step-cell.playhead').forEach((td) => td.classList.remove('playhead'));
+}
+
 btnStartStop.onclick = () => {
   // Emergency STOP ALWAYS stops any running audio engine regardless of active tab!
   if (engine.isPlaying || midiPlayer.isPlaying) {
     if (engine.isPlaying) engine.stop();
     if (midiPlayer.isPlaying) midiPlayer.pause();
     syncStartArmed = false;
+    clearGridPlayhead();
     syncTransportUI();
     highlightSectionPads();
     updateSectionLabels();
@@ -1274,10 +1279,13 @@ engine.onStepCallback = (stepInBar, beatsInBar, sectionStep, meta = {}) => {
     });
   }
 
-  if (pageStudio.classList.contains('active')) {
-    document.querySelectorAll('.step-cell').forEach((td) => {
-      td.classList.toggle('playhead', parseInt(td.dataset.step, 10) === sectionStep);
-    });
+  if (pageStudio.classList.contains('active') && document.getElementById('sub_grid')?.classList.contains('active')) {
+    clearGridPlayhead();
+    if (engine.currentSection === appState.editingSection) {
+      document.querySelectorAll(`.step-cell[data-step="${sectionStep}"]`).forEach((td) => {
+        td.classList.add('playhead');
+      });
+    }
   }
 };
 
@@ -2196,6 +2204,10 @@ function performStudioUndo() {
     r.sections[entry.secKey] = entry.snapshot;
     appState.activeRhythmId = r.id;
     appState.editingSection = entry.secKey;
+    if (pageStudio.classList.contains('active') && document.getElementById('sub_grid')?.classList.contains('active')) {
+      engine.currentSection = entry.secKey;
+      engine.currentBarInSection = 0;
+    }
     updateSectionLabels();
     renderStudioEditor();
     saveStateNow();
@@ -2277,6 +2289,10 @@ document.getElementById('editSectionMeter').onchange = (e) => {
   secObj.beats = parseInt(e.target.value, 10);
   const maxStep = getStepsPerBar(secObj.beats) * (secObj.bars || 1);
   secObj.notes = secObj.notes.filter((n) => n.step < maxStep);
+  if (engine.currentSection === appState.editingSection) {
+    engine.activeBeatsInBar = secObj.beats;
+    engine.currentStep = engine.currentStep % getStepsPerBar(secObj.beats);
+  }
   updateSectionLabels();
   renderDrumGrid();
   saveStateNow();
@@ -2289,6 +2305,9 @@ document.getElementById('editSectionBars').onchange = (e) => {
   secObj.bars = parseInt(e.target.value, 10);
   const maxStep = getStepsPerBar(secObj.beats || 4) * secObj.bars;
   secObj.notes = secObj.notes.filter((n) => n.step < maxStep);
+  if (engine.currentSection === appState.editingSection && engine.currentBarInSection >= secObj.bars) {
+    engine.currentBarInSection = 0;
+  }
   updateSectionLabels();
   renderDrumGrid();
   saveStateNow();
@@ -2429,19 +2448,36 @@ document.getElementById('btnAddGhostAndNotes').onclick = () => runDrummerStyleAc
 document.getElementById('btnBuildStyleGroove').onclick = () => runDrummerStyleAction(true);
 
 document.getElementById('btnGenerateStyleFill').onclick = () => {
-  pushStudioUndo('Generate fill');
+  pushStudioUndo('Generate section pattern');
   const r = getActiveRhythm();
   const secKey = appState.editingSection;
   const secObj = r.sections[secKey];
   const styleId = document.getElementById('selDrummerStyle').value;
+  const beats = secObj.beats || 4;
 
+  const introMatch = secKey.match(/^intro([1-4])$/);
+  const endingMatch = secKey.match(/^ending([1-4])$/);
   const fillMatch = secKey.match(/^fill([1-4])$/);
-  const intensity = fillMatch ? parseInt(fillMatch[1], 10) : 2;
-  // A fill is always exactly 1 bar so the crash lands on beat 1 of the next bar.
-  secObj.bars = fillMatch ? 1 : secObj.bars || 1;
-  secObj.notes = generateStyleFill(styleId, secObj.beats || 4, intensity, secKey, secObj.bars || 1);
+
+  if (introMatch) {
+    const level = parseInt(introMatch[1], 10);
+    secObj.bars = secObj.bars || 1;
+    secObj.notes = generateStyleIntro(styleId, beats, level, secObj.bars);
+  } else if (endingMatch) {
+    const level = parseInt(endingMatch[1], 10);
+    secObj.bars = secObj.bars || 1;
+    secObj.notes = generateStyleEnding(styleId, beats, level, secObj.bars);
+  } else {
+    const intensity = fillMatch ? parseInt(fillMatch[1], 10) : 2;
+    // A fill is always exactly 1 bar so the crash lands on beat 1 of the next bar.
+    secObj.bars = fillMatch ? 1 : secObj.bars || 1;
+    secObj.notes = generateStyleFill(styleId, beats, intensity, secKey, secObj.bars);
+  }
+  if (engine.currentSection === secKey && engine.currentBarInSection >= secObj.bars) {
+    engine.currentBarInSection = 0;
+  }
   updateSectionLabels();
-  renderDrumGrid();
+  renderStudioEditor();
   saveStateNow();
 };
 
@@ -2476,7 +2512,11 @@ document.getElementById('btnApplyGroove').onclick = () => {
   secObj.notes = applyEzGrooveFormula(secObj.notes, formula, r.pocketMs, secObj.beats || 4);
   renderDrumGrid();
   saveStateNow();
-  showToast('Applied velocity & micro-timing formula', 'success');
+  if (liveVelocityPreset && liveVelocityPreset.id !== VELOCITY_PRESET_OFF_ID) {
+    showToast(`Applied micro-timing (หมายเหตุ: Global Velocity "${liveVelocityPreset.name}" ยังคุมความดังอยู่)`, 'info', 3400);
+  } else {
+    showToast('Applied velocity & micro-timing formula', 'success');
+  }
 };
 
 // EZdrummer 3-inspired Edit Play Style: Power Hand & Per-Lane Amount (+/-)

@@ -1,9 +1,22 @@
 {
   "name": "StageRhythm Pro",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "releaseDate": "2026-12-08",
-  "summary": "แก้ไขการแก้ไขและฟังวนลูปท่อน Intro, Fill และ Ending ในหน้าแก้ไขแพทเทิร์น พร้อมรองรับการกดค้างบน iPad",
+  "summary": "แก้บัคหน้าแก้ไขแพทเทิร์น 6 จุด: POCKET มีผลสด, Generate สร้าง Intro/Ending/Fill ตรงท่อน, ล้าง Playhead ตอนหยุด, และแก้เปลี่ยน Meter/Bars ระหว่างเล่น",
   "changelog": [
+    {
+      "version": "1.0.2",
+      "date": "2026-12-08",
+      "added": [
+        "สไลเดอร์ POCKET ในหน้าแก้ไขแพทเทิร์นมีผลกับเสียง Snare/Rim backbeat สด ๆ ทันทีขณะเล่น"
+      ],
+      "fixed": [
+        "ปุ่ม Generate Fill สร้างแพทเทิร์น Intro/Ending/Fill ตรงตามท่อนที่เลือกและอัปเดตตัวเลือก Bars ให้ตรงกัน",
+        "ล้างเส้น Playhead สีขาวบนตารางทันทีเมื่อกด STOP, แสดงเฉพาะท่อนที่กำลังแก้ และลดภาระ DOM บน iPad",
+        "แก้การเปลี่ยน Meter / Bars และ Undo ระหว่างกำลังเล่นไม่ให้จังหวะหรือเลขห้องเพี้ยน",
+        "แจ้งเตือนเมื่อกด Apply Velocity Formula ขณะที่ Global Velocity Preset เปิดทับอยู่"
+      ]
+    },
     {
       "version": "1.0.1",
       "date": "2026-12-08",
