@@ -239,12 +239,17 @@ function switchPage(target) {
   navStudio.setAttribute('aria-selected', String(isStudio));
 
   if (isMixer) {
+    engine.loopEditingSection = false;
     renderMixerTopControls();
     renderMixer();
     renderAnalogBusUI();
     syncMasterVolumeControls(engine.masterDrumVol);
   } else if (isStudio) {
+    const isGridActive = document.getElementById('sub_grid')?.classList.contains('active');
+    engine.loopEditingSection = Boolean(isGridActive);
     renderStudioEditor();
+  } else {
+    engine.loopEditingSection = false;
   }
 }
 
@@ -263,9 +268,15 @@ function selectSetupSubtab(targetSub) {
     patternTools.classList.toggle('is-hidden', targetSub === 'mixer' || targetSub === 'settings');
   }
   if (targetSub === 'mixer') {
+    engine.loopEditingSection = false;
     renderMixer();
   } else if (targetSub === 'grid') {
+    engine.loopEditingSection = true;
+    engine.currentSection = appState.editingSection;
+    engine.currentBarInSection = 0;
     renderStudioEditor();
+  } else {
+    engine.loopEditingSection = false;
   }
 }
 
@@ -877,6 +888,9 @@ document.querySelectorAll('.pad-btn').forEach((btn) => {
       didLongPress = true;
       btn.classList.remove('holding');
       appState.editingSection = sec;
+      engine.currentSection = sec;
+      engine.currentBarInSection = 0;
+      engine.loopEditingSection = true;
       switchPage('studio');
       selectSetupSubtab('grid');
       const r = getActiveRhythm();
@@ -890,6 +904,7 @@ document.querySelectorAll('.pad-btn').forEach((btn) => {
     btn.classList.remove('holding');
   };
 
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
   btn.addEventListener('pointerdown', startHold);
   btn.addEventListener('pointerup', cancelHold);
   btn.addEventListener('pointerleave', cancelHold);
@@ -1115,12 +1130,21 @@ btnStartStop.onclick = () => {
     return;
   }
 
-  // If currently in Left Bay MIDI / SEQ tab with a loaded MIDI file, start MIDI Ch.10 playback
-  if (activeRailTab === 'midi' && midiPlayer.song) {
+  // If currently in Left Bay MIDI / SEQ tab on Live Stage with a loaded MIDI file, start MIDI Ch.10 playback
+  if (pageLive.classList.contains('active') && activeRailTab === 'midi' && midiPlayer.song) {
     syncStartArmed = false;
     midiPlayer.play();
     syncTransportUI();
     return;
+  }
+
+  // If currently in Setup > Pattern Editor (Grid), loop-audition the selected Intro / Fill / Ending / Variation!
+  if (pageStudio.classList.contains('active') && document.getElementById('sub_grid')?.classList.contains('active')) {
+    engine.currentSection = appState.editingSection;
+    engine.currentBarInSection = 0;
+    engine.loopEditingSection = true;
+  } else {
+    engine.loopEditingSection = false;
   }
 
   // Otherwise start the Live Rhythm Arranger
@@ -2238,7 +2262,12 @@ function renderStudioEditor() {
 
 document.getElementById('editSectionSelect').onchange = (e) => {
   appState.editingSection = e.target.value;
+  engine.currentSection = appState.editingSection;
+  engine.currentBarInSection = 0;
+  engine.queuedSection = null;
+  engine.loopEditingSection = true;
   renderStudioEditor();
+  highlightSectionPads();
 };
 
 document.getElementById('editSectionMeter').onchange = (e) => {

@@ -24,6 +24,7 @@ export class RhythmAudioEngine {
     this.currentSection = 'var1';
     this.queuedSection = null;
     this.returnVariation = 'var1';
+    this.loopEditingSection = false;
     this.queuedCutBeats = null;
     this.activeBeatsInBar = 4;
     this.currentBarInSection = 0;
@@ -795,7 +796,8 @@ export class RhythmAudioEngine {
         // Fill-end and Intro-end crashes live at the very last step of their section so they
         // never clutter the main groove, while musically resolving on Beat 1 of the NEXT bar
         // (handled in handleBarBoundary at exact nextNoteTime instead of rushing 1/16th early).
-        if (isResolveCrashLastStep && n.laneId === 'crash') return;
+        // When looping in the Pattern Editor, play the crash directly so the user hears every cell they edit.
+        if (!this.loopEditingSection && isResolveCrashLastStep && n.laneId === 'crash') return;
 
         // If a swing/shuffle rhythm was quantized with skip-notes on step%4===3 (75%)
         // instead of step%4===2 (50%) and has no baked-in micro-timing, pull it back
@@ -903,6 +905,17 @@ export class RhythmAudioEngine {
 
   handleBarBoundary() {
     this.isBreakActive = false;
+
+    // Pattern Editor loop-audition mode: keep looping the selected Intro, Fill, Ending, or Variation
+    if (this.loopEditingSection) {
+      const secObj = this.rhythm?.sections?.[this.currentSection];
+      this.activeBeatsInBar = secObj?.beats || 4;
+      this.currentBarInSection = 0;
+      if (this.onSectionChangeCallback) {
+        this.onSectionChangeCallback(this.currentSection, false);
+      }
+      return;
+    }
 
     if (this.queuedRhythm) {
       const switched = this.queuedRhythm;
