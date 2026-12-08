@@ -33,6 +33,8 @@ export class RhythmAudioEngine {
     this.queuedRhythmUseIntro = false;
     this.tempoLock = false;
     this.humanizeMs = 0;
+    this.grooveDrift = 0;
+    this.grooveAmount = 1.0;
     this.velocityHumanize = 4;
     this.velocityPreset = null;
     this.velocityBalanceEnabled = true;
@@ -838,6 +840,30 @@ export class RhythmAudioEngine {
           // sound machine-gunned even when round-robin picks the same sample twice.
           const velHuman = (Math.random() - 0.5) * 2 * this.velocityHumanize;
           vel = Math.max(20, Math.min(127, Math.round(n.vel + velHuman)));
+
+          // Swing is "long-short + strong-weak": the swung off-beat 8th is not just
+          // late, it's also lighter. Drop ride/hat hits on the swung step so jazz &
+          // shuffle "skip" instead of sounding like a stiff dotted-8th march.
+          if (swing > 50 && this.activeBeatsInBar !== 6 && stepInBar % 4 === 2) {
+            const isRideLane =
+              n.laneId === 'hhc' || n.laneId === 'hho' || n.laneId === 'ride' ||
+              n.laneId === 'crash' || n.laneId === 'tambourine' || n.laneId === 'shaker' ||
+              n.laneId === 'cowbell' || n.laneId === 'bongos' || n.laneId === 'congas';
+            if (isRideLane) {
+              const swingNorm = Math.max(0, Math.min(swing, 78) - 50) / 28;
+              vel = Math.round(vel * (1 - 0.16 * swingNorm));
+            }
+          }
+
+          // Fills & intros crescendo into their resolve: a drummer builds power
+          // approaching the downbeat instead of playing a flat, even fill.
+          if (
+            (this.currentSection.startsWith('fill') || this.currentSection.startsWith('intro')) &&
+            totalSectionSteps > 1
+          ) {
+            const progress = sectionStep / Math.max(1, totalSectionSteps - 1);
+            vel = Math.min(127, Math.round(vel * (1 + 0.12 * progress)));
+          }
         }
         this.triggerDrum(n.laneId, vel / 127, playTime);
 
@@ -866,8 +892,25 @@ export class RhythmAudioEngine {
     }
   }
 
+  computeStepDuration() {
+    const base = 60 / this.bpm / 4;
+    // Keep the count-in click dead-straight so the band can lock in on it.
+    if (!this.grooveAmount || this.remainingCountInBars > 0) return base;
+
+    // Human tempo "breathing": a slow correlated (Brownian) drift that mean-reverts,
+    // instead of jerky per-16th noise. Gives the groove a natural lope & settle the way
+    // a real drummer's clock does, while staying bounded so the grid never breaks.
+    const inFill = this.currentSection.startsWith('fill') || this.currentSection.startsWith('intro');
+    // Push slightly ahead (negative drift = shorter steps = faster) when driving a fill.
+    const driftStep = (inFill ? -0.0008 : 0) + (Math.random() * 2 - 1) * 0.002;
+    this.grooveDrift = (this.grooveDrift + driftStep) * 0.99;
+    this.grooveDrift = Math.max(-0.015, Math.min(0.015, this.grooveDrift));
+
+    return base * (1 + this.grooveDrift * this.grooveAmount);
+  }
+
   advanceStep() {
-    const stepDuration = 60 / this.bpm / 4;
+    const stepDuration = this.computeStepDuration();
     this.nextNoteTime += stepDuration;
     this.currentStep++;
 

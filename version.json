@@ -1,9 +1,19 @@
 {
   "name": "StageRhythm Pro",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "releaseDate": "2026-12-08",
-  "summary": "เพิ่มโหมด GIG บนเวที (Stage Lock): จอ HUD ใหญ่แสดงท่อน/ห้อง/BPM, ซ่อนข้อมูลรก และขยายปุ่ม MAIN/FILL ให้แตะง่ายตอนเล่นสด",
+  "summary": "เพิ่มความมนุษย์ให้จังหวะกลอง: tempo หายใจแบบธรรมชาติ, fill crescendo เข้าหาจุดลง, swing เบา-หนักแบบสองชั้น",
   "changelog": [
+    {
+      "version": "1.0.5",
+      "date": "2026-12-08",
+      "added": [
+        "เพิ่มความมนุษย์ให้เสียงกลอง: tempo หายใจแบบ Brownian drift ±1.5% (เร่งนิดตอนเข้า fill, ผ่อนกลับตอนลงหลัก, count-in คงที่)",
+        "fill / intro เล่น crescendo ค่อยๆ แรงขึ้นเข้าหา downbeat แทนการเล่นแบนเท่ากัน",
+        "swing แบบ long-short + strong-weak: ตัว off-beat ที่ swing จะเบาลง 9-16% เฉพาะ ride/hat/ฉาบ"
+      ],
+      "fixed": []
+    },
     {
       "version": "1.0.4",
       "date": "2026-12-08",
