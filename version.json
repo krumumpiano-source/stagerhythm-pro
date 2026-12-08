@@ -1,9 +1,18 @@
 {
   "name": "StageRhythm Pro",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "releaseDate": "2026-12-08",
-  "summary": "แก้บัคหน้าแก้ไขแพทเทิร์น 6 จุด: POCKET มีผลสด, Generate สร้าง Intro/Ending/Fill ตรงท่อน, ล้าง Playhead ตอนหยุด, และแก้เปลี่ยน Meter/Bars ระหว่างเล่น",
+  "summary": "เพิ่มชุดเพอร์คัสชันครบทุกชิ้นตามต้นฉบับ SoulCiety Stage Console (Conga Hi/Lo/Mute, Bongo Hi/Lo/Mute, ฉิ่ง, ฉับ, ฉาบไทย, ฆ้อง) ครบทั้ง 6 ชุดกลอง",
   "changelog": [
+    {
+      "version": "1.0.3",
+      "date": "2026-12-08",
+      "added": [
+        "เพิ่มเพอร์คัสชันครบชุดตาม SoulCiety Stage Console: Conga Hi/Lo (+ Mute), Bongo Hi/Lo (+ Mute), ฉิ่ง (Ching), ฉับ (Chub พร้อม choke ตัดเสียงฉิ่ง), ฉาบไทย (Chab) และ ฆ้อง (Gong) รวม 25 แชนเนลครบทุกชุดกลอง",
+        "รองรับในตารางแก้ไขแพทเทิร์น, มิกเซอร์, สูตร Velocity และระบบ Auto-Balance ครบทุกชิ้น"
+      ],
+      "fixed": []
+    },
     {
       "version": "1.0.2",
       "date": "2026-12-08",

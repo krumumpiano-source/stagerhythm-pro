@@ -70,7 +70,8 @@ export class RhythmAudioEngine {
     this.activeVoices = {};
     this.laneHitLevels = {};
     this.chokeRules = [
-      { triggers: ['hhc', 'rim'], targets: ['hho'], fadeSec: 0.025 }
+      { triggers: ['hhc', 'rim'], targets: ['hho'], fadeSec: 0.025 },
+      { triggers: ['chub'], targets: ['ching'], fadeSec: 0.02 }
     ];
 
     this.pendingAudioAssets = [];

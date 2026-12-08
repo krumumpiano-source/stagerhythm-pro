@@ -9,11 +9,21 @@ export const GM_DRUM_LANES = [
   { id: 'tom3',   note: 41, name: 'Floor Tom (41)' },
   { id: 'crash',  note: 49, name: 'Crash (49)' },
   { id: 'ride',   note: 51, name: 'Ride (51)' },
-  { id: 'cowbell', note: 56, name: 'Cowbell (56)' },
+  { id: 'cowbell',    note: 56, name: 'Cowbell (56)' },
   { id: 'tambourine', note: 54, name: 'Tambourine (54)' },
-  { id: 'congas', note: 63, name: 'Congas (63)' },
-  { id: 'bongos', note: 61, name: 'Bongos (61)' },
-  { id: 'shaker', note: 70, name: 'Shaker (70)' }
+  { id: 'congas',     note: 63, name: 'Conga Hi (63)' },
+  { id: 'conga_hi_m', note: 62, name: 'Conga Hi Mute (62)' },
+  { id: 'conga_lo',   note: 64, name: 'Conga Lo (64)' },
+  { id: 'conga_lo_m', note: 65, name: 'Conga Lo Mute (65)' },
+  { id: 'bongos',     note: 60, name: 'Bongo Hi (60)' },
+  { id: 'bongo_hi_m', note: 66, name: 'Bongo Hi Mute (66)' },
+  { id: 'bongo_lo',   note: 61, name: 'Bongo Lo (61)' },
+  { id: 'bongo_lo_m', note: 67, name: 'Bongo Lo Mute (67)' },
+  { id: 'shaker',     note: 70, name: 'Shaker (70)' },
+  { id: 'ching',      note: 81, name: 'Ching ฉิ่ง (81)' },
+  { id: 'chub',       note: 80, name: 'Chub ฉับ (80)' },
+  { id: 'chab',       note: 55, name: 'Chab ฉาบ (55)' },
+  { id: 'gong',       note: 52, name: 'Gong ฆ้อง (52)' }
 ];
 
 // GM->lane map used by the EZ importer and playback. EZdrummer grooves encode hi-hat

@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const CACHE_NAME = `stagerhythm-pro-v${APP_VERSION}`;
 
 const SHELL_ASSETS = [

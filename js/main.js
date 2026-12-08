@@ -2934,9 +2934,19 @@ const SHORT_LANE_LABELS = {
   ride: 'Ride',
   cowbell: 'Cowbell',
   tambourine: 'Tamb',
-  congas: 'Congas',
-  bongos: 'Bongos',
-  shaker: 'Shaker'
+  congas: 'Cga Hi',
+  conga_hi_m: 'Cga HM',
+  conga_lo: 'Cga Lo',
+  conga_lo_m: 'Cga LM',
+  bongos: 'Bgo Hi',
+  bongo_hi_m: 'Bgo HM',
+  bongo_lo: 'Bgo Lo',
+  bongo_lo_m: 'Bgo LM',
+  shaker: 'Shaker',
+  ching: 'ฉิ่ง',
+  chub: 'ฉับ',
+  chab: 'ฉาบไทย',
+  gong: 'ฆ้อง'
 };
 
 let selectedMixerLane = 'kick';
@@ -3364,8 +3374,18 @@ const DRUM_LANE_ICONS = {
   cowbell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 5h8l3 14H5L8 5z"/><path d="M10 5V3h4v2"/></svg>`,
   tambourine: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="4.5" r="1.3" fill="currentColor"/><circle cx="18.5" cy="9" r="1.3" fill="currentColor"/><circle cx="18.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="5.5" cy="9" r="1.3" fill="currentColor"/><circle cx="5.5" cy="15.5" r="1.3" fill="currentColor"/></svg>`,
   congas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V3"/><path d="M7 11v8a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-8"/></svg>`,
+  conga_hi_m: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V3"/><path d="M7 11v8a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-8"/><path d="M4 4l16 16" opacity="0.6"/></svg>`,
+  conga_lo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 12v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7"/></svg>`,
+  conga_lo_m: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 12v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7"/><path d="M4 4l16 16" opacity="0.6"/></svg>`,
   bongos: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v5a3 3 0 0 0 3 3h0a3 3 0 0 0 3-3V3"/><path d="M12 3v5a3 3 0 0 0 3 3h0a3 3 0 0 0 3-3V3"/></svg>`,
-  shaker: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10l6-4 5 8-6 4z"/><circle cx="8" cy="8" r="7"/></svg>`
+  bongo_hi_m: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v5a3 3 0 0 0 3 3h0a3 3 0 0 0 3-3V3"/><path d="M12 3v5a3 3 0 0 0 3 3h0a3 3 0 0 0 3-3V3"/><path d="M4 16h16" opacity="0.6"/></svg>`,
+  bongo_lo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4v6a3.5 3.5 0 0 0 3.5 3.5h0A3.5 3.5 0 0 0 12 10V4"/><path d="M12 4v6a3.5 3.5 0 0 0 3.5 3.5h0A3.5 3.5 0 0 0 19 10V4"/></svg>`,
+  bongo_lo_m: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4v6a3.5 3.5 0 0 0 3.5 3.5h0A3.5 3.5 0 0 0 12 10V4"/><path d="M12 4v6a3.5 3.5 0 0 0 3.5 3.5h0A3.5 3.5 0 0 0 19 10V4"/><path d="M4 18h16" opacity="0.6"/></svg>`,
+  shaker: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10l6-4 5 8-6 4z"/><circle cx="8" cy="8" r="7"/></svg>`,
+  ching: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11c2-4 14-4 16 0"/><path d="M4 15c2 4 14 4 16 0"/></svg>`,
+  chub: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12c2-3 14-3 16 0"/><path d="M4 12c2 3 14 3 16 0"/></svg>`,
+  chab: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="10" rx="9" ry="2.5"/><ellipse cx="12" cy="14" rx="9" ry="2.5"/></svg>`,
+  gong: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>`
 };
 
 const BUS_GROUP_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10h10M7 14h6"/></svg>`;
@@ -5015,12 +5035,12 @@ function initStudioOneConsoleControls() {
 initStudioOneConsoleControls();
 
 const BUNDLED_KITS = [
-  { id: 'ad2_gm_live',    name: 'Standard Kit',   basePath: './kits/ad2-gm-live',    version: 6 },
-  { id: 'ad2_acoustic',   name: 'Acoustic Kit',   basePath: './kits/ad2-acoustic',   version: 2 },
-  { id: 'ad2_jazz',       name: 'Jazz Kit',       basePath: './kits/ad2-jazz',       version: 2 },
-  { id: 'ad2_rock',       name: 'Rock Kit',       basePath: './kits/ad2-rock',       version: 2 },
-  { id: 'ad2_soul',       name: 'Soul Kit',       basePath: './kits/ad2-soul',       version: 2 },
-  { id: 'ad2_electronic', name: 'Electronic Kit', basePath: './kits/ad2-electronic', version: 2 }
+  { id: 'ad2_gm_live',    name: 'Standard Kit',   basePath: './kits/ad2-gm-live',    version: 7 },
+  { id: 'ad2_acoustic',   name: 'Acoustic Kit',   basePath: './kits/ad2-acoustic',   version: 3 },
+  { id: 'ad2_jazz',       name: 'Jazz Kit',       basePath: './kits/ad2-jazz',       version: 3 },
+  { id: 'ad2_rock',       name: 'Rock Kit',       basePath: './kits/ad2-rock',       version: 3 },
+  { id: 'ad2_soul',       name: 'Soul Kit',       basePath: './kits/ad2-soul',       version: 3 },
+  { id: 'ad2_electronic', name: 'Electronic Kit', basePath: './kits/ad2-electronic', version: 3 }
 ];
 
 let cachedAudioAssets = [];
@@ -5042,7 +5062,10 @@ async function loadBundledKitRecord(kitId, basePath, fallbackName = 'Standard Ki
     const filesMap = {};
     await Promise.all(
       Array.from(uniqueFiles).map(async (fileName) => {
-        const res = await fetch(`${basePath}/${encodeURIComponent(fileName)}`);
+        const fetchUrl = fileName.startsWith('../')
+          ? `./kits/${fileName.slice(3)}`
+          : `${basePath}/${encodeURIComponent(fileName)}`;
+        const res = await fetch(fetchUrl);
         if (res.ok) {
           filesMap[fileName] = await res.arrayBuffer();
         }

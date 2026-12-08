@@ -1,6 +1,6 @@
 {
   "kitName": "Electronic Kit",
-  "version": 2,
+  "version": 3,
   "naturalDynamics": true,
   "lanes": {
     "kick": {
@@ -324,23 +324,23 @@
       "layers": [
         {
           "minVel": 1,
-          "maxVel": 60,
+          "maxVel": 58,
           "files": [
-            "congas_soft_1.wav"
+            "../perc-soulciety/conca-1-low.wav"
           ]
         },
         {
-          "minVel": 61,
-          "maxVel": 100,
+          "minVel": 59,
+          "maxVel": 96,
           "files": [
-            "congas_med_1.wav"
+            "../perc-soulciety/conca-1-mid.wav"
           ]
         },
         {
-          "minVel": 101,
+          "minVel": 97,
           "maxVel": 127,
           "files": [
-            "congas_hard_1.wav"
+            "../perc-soulciety/conca-1-hi.wav"
           ]
         }
       ]
@@ -349,23 +349,23 @@
       "layers": [
         {
           "minVel": 1,
-          "maxVel": 60,
+          "maxVel": 58,
           "files": [
-            "bongos_soft_1.wav"
+            "../perc-soulciety/bongo-1-low.wav"
           ]
         },
         {
-          "minVel": 61,
-          "maxVel": 100,
+          "minVel": 59,
+          "maxVel": 96,
           "files": [
-            "bongos_med_1.wav"
+            "../perc-soulciety/bongo-1-mid.wav"
           ]
         },
         {
-          "minVel": 101,
+          "minVel": 97,
           "maxVel": 127,
           "files": [
-            "bongos_hard_1.wav"
+            "../perc-soulciety/bongo-1-hi.wav"
           ]
         }
       ]
@@ -384,6 +384,200 @@
           "maxVel": 127,
           "files": [
             "shaker_hard_1.wav"
+          ]
+        }
+      ]
+    },
+    "conga_hi_m": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 58,
+          "files": [
+            "../perc-soulciety/conca-1-mute-low.wav"
+          ]
+        },
+        {
+          "minVel": 59,
+          "maxVel": 96,
+          "files": [
+            "../perc-soulciety/conca-1-mute-mid.wav"
+          ]
+        },
+        {
+          "minVel": 97,
+          "maxVel": 127,
+          "files": [
+            "../perc-soulciety/conca-1-mute-hi.wav"
+          ]
+        }
+      ]
+    },
+    "conga_lo": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 58,
+          "files": [
+            "../perc-soulciety/conca-2-low.wav"
+          ]
+        },
+        {
+          "minVel": 59,
+          "maxVel": 96,
+          "files": [
+            "../perc-soulciety/conca-2-mid.wav"
+          ]
+        },
+        {
+          "minVel": 97,
+          "maxVel": 127,
+          "files": [
+            "../perc-soulciety/conca-2-hi.wav"
+          ]
+        }
+      ]
+    },
+    "conga_lo_m": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 58,
+          "files": [
+            "../perc-soulciety/conca-2-mute-low.wav"
+          ]
+        },
+        {
+          "minVel": 59,
+          "maxVel": 96,
+          "files": [
+            "../perc-soulciety/conca-2-mute-mid.wav"
+          ]
+        },
+        {
+          "minVel": 97,
+          "maxVel": 127,
+          "files": [
+            "../perc-soulciety/conca-2-mute-hi.wav"
+          ]
+        }
+      ]
+    },
+    "bongo_hi_m": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 58,
+          "files": [
+            "../perc-soulciety/bongo-1-mute-low.wav"
+          ]
+        },
+        {
+          "minVel": 59,
+          "maxVel": 96,
+          "files": [
+            "../perc-soulciety/bongo-1-mute-mid.wav"
+          ]
+        },
+        {
+          "minVel": 97,
+          "maxVel": 127,
+          "files": [
+            "../perc-soulciety/bongo-1-mute-hi.wav"
+          ]
+        }
+      ]
+    },
+    "bongo_lo": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 58,
+          "files": [
+            "../perc-soulciety/bongo-2-low.wav"
+          ]
+        },
+        {
+          "minVel": 59,
+          "maxVel": 96,
+          "files": [
+            "../perc-soulciety/bongo-2-mid.wav"
+          ]
+        },
+        {
+          "minVel": 97,
+          "maxVel": 127,
+          "files": [
+            "../perc-soulciety/bongo-2-hi.wav"
+          ]
+        }
+      ]
+    },
+    "bongo_lo_m": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 58,
+          "files": [
+            "../perc-soulciety/bongo-2-mute-low.wav"
+          ]
+        },
+        {
+          "minVel": 59,
+          "maxVel": 96,
+          "files": [
+            "../perc-soulciety/bongo-2-mute-mid.wav"
+          ]
+        },
+        {
+          "minVel": 97,
+          "maxVel": 127,
+          "files": [
+            "../perc-soulciety/bongo-2-mute-hi.wav"
+          ]
+        }
+      ]
+    },
+    "ching": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 127,
+          "files": [
+            "../perc-soulciety/ching.wav"
+          ]
+        }
+      ]
+    },
+    "chub": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 127,
+          "files": [
+            "../perc-soulciety/chub.wav"
+          ]
+        }
+      ]
+    },
+    "chab": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 127,
+          "files": [
+            "../perc-soulciety/chab.wav"
+          ]
+        }
+      ]
+    },
+    "gong": {
+      "layers": [
+        {
+          "minVel": 1,
+          "maxVel": 127,
+          "files": [
+            "../perc-soulciety/gong.wav"
           ]
         }
       ]
