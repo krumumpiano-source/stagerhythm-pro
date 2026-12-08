@@ -19,7 +19,7 @@
   <header class="topbar">
     <div class="topbar-left">
       <div class="brand-title"><span>STAGE</span>RHYTHM</div>
-      <span class="tag app-ver-tag" id="appVersionBadge">v1.0.3</span>
+      <span class="tag app-ver-tag" id="appVersionBadge">v1.0.4</span>
       <button type="button" id="updateAvailablePill" class="update-pill-btn" title="มีเวอร์ชันใหม่พร้อมอัปเดต"></button>
       <span class="tag rhythm-id" id="engineStatusDot">READY</span>
       <span class="tag meter-flag" id="liveMeterBadge">4/4</span>
@@ -263,6 +263,21 @@
             </div>
             <div class="deck-tools">
               <span class="dim-txt pad-hold-hint">กดปุ่มค้างไว้เพื่อแก้ไขแพทเทิร์น</span>
+            </div>
+          </div>
+
+          <!-- GIG MODE NOW-PLAYING HUD (visible only in STAGE LOCK) -->
+          <div class="gig-hud" id="gigHud" aria-live="polite">
+            <div class="gig-hud-left">
+              <span class="gig-hud-kicker" id="gigHudRole">MAIN A</span>
+              <strong class="gig-hud-section" id="gigHudSection">—</strong>
+            </div>
+            <div class="gig-hud-center">
+              <span class="gig-hud-bar" id="gigHudBar">BAR 1 / 1</span>
+            </div>
+            <div class="gig-hud-right">
+              <span class="gig-hud-bpm" id="gigHudBpm">120</span>
+              <small>BPM</small>
             </div>
           </div>
 

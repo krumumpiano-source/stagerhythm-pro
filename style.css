@@ -2277,6 +2277,97 @@ body.stage-locked .rhythm-menu-btn {
   pointer-events: none;
 }
 
+/* ===== GIG MODE (STAGE LOCK) — glanceable, thumb-first ===== */
+/* Drop clutter that is irrelevant mid-song */
+body.stage-locked .pad-hold-hint,
+body.stage-locked .app-ver-tag,
+body.stage-locked .update-pill-btn,
+body.stage-locked .tag.rhythm-id,
+body.stage-locked .topbar-vel-group,
+body.stage-locked #selLiveKit {
+  display: none;
+}
+
+/* Gig Now-Playing HUD */
+.gig-hud {
+  display: none;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  background: var(--well);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+}
+body.stage-locked .gig-hud { display: flex; }
+.gig-hud-left { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.gig-hud-kicker {
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent-hi);
+  white-space: nowrap;
+}
+.gig-hud-section {
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gig-hud-center { flex: 1; text-align: center; min-width: 0; }
+.gig-hud-bar {
+  font-size: 2.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--ink);
+}
+.gig-hud-right { display: flex; align-items: baseline; gap: 6px; flex-shrink: 0; }
+.gig-hud-bpm {
+  font-size: 2.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--accent-hi);
+}
+.gig-hud-right small {
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.05em;
+}
+
+/* Bigger beat LEDs for glanceability */
+body.stage-locked .led {
+  width: 40px;
+  height: 40px;
+  font-size: 1.1rem;
+}
+
+/* Re-weight the pad matrix: MAIN A-D + FILL become the thumb zone */
+body.stage-locked .pad-matrix {
+  grid-template-rows: 0.5fr 0.5fr 1fr 1.6fr;
+}
+body.stage-locked .row-hero-var .mpc-pad {
+  padding: 14px 16px;
+}
+body.stage-locked .row-hero-var .pad-title {
+  font-size: 1.5rem;
+}
+body.stage-locked .row-hero-var .pad-tag {
+  font-size: 0.95rem;
+}
+body.stage-locked .row-fill .pad-title {
+  font-size: 1.1rem;
+}
+body.stage-locked .row-compact .pad-title {
+  font-size: 0.9rem;
+}
+
 /* Modal & Toast (SoulCiety Hardware Dialog & Toast) */
 .modal-backdrop {
   position: fixed;

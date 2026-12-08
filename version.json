@@ -1,9 +1,19 @@
 {
   "name": "StageRhythm Pro",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "releaseDate": "2026-12-08",
-  "summary": "เพิ่มชุดเพอร์คัสชันครบทุกชิ้นตามต้นฉบับ SoulCiety Stage Console (Conga Hi/Lo/Mute, Bongo Hi/Lo/Mute, ฉิ่ง, ฉับ, ฉาบไทย, ฆ้อง) ครบทั้ง 6 ชุดกลอง",
+  "summary": "เพิ่มโหมด GIG บนเวที (Stage Lock): จอ HUD ใหญ่แสดงท่อน/ห้อง/BPM, ซ่อนข้อมูลรก และขยายปุ่ม MAIN/FILL ให้แตะง่ายตอนเล่นสด",
   "changelog": [
+    {
+      "version": "1.0.4",
+      "date": "2026-12-08",
+      "added": [
+        "เพิ่มโหมด GIG (ปุ่ม STAGE LOCK): จอ Now-Playing HUD ขนาดใหญ่แสดงท่อน/ห้อง/BPM อ่านได้ในเสี้ยววินาที",
+        "ขยาย LED จังหวะจาก 24px เป็น 40px และขยายปุ่ม MAIN A-D + FILL ให้เป็นโซนนิ้วโป้งชัดเจนตอนล็อกหน้าจอ",
+        "ซ่อนปุ่มและข้อมูลที่ไม่จำเป็นกลางเพลง (เวอร์ชัน, READY/LIVE, เลือกชุดกลอง, สูตร Velocity, คำใบ้กดค้างแก้ไข) เมื่อเปิด Stage Lock"
+      ],
+      "fixed": []
+    },
     {
       "version": "1.0.3",
       "date": "2026-12-08",

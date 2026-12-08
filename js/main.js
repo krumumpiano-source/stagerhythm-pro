@@ -770,6 +770,36 @@ function updateSectionLabels() {
       padBtn.classList.toggle('is-empty', isEmpty);
     }
   });
+
+  updateGigHud();
+}
+
+function sectionRoleTag(sec) {
+  const VAR_LETTERS = { var1: 'MAIN A', var2: 'MAIN B', var3: 'MAIN C', var4: 'MAIN D' };
+  if (VAR_LETTERS[sec]) return VAR_LETTERS[sec];
+  const m = /^(intro|ending|fill)(\d)$/.exec(sec);
+  if (m) return ({ intro: 'INTRO', ending: 'ENDING', fill: 'FILL' })[m[1]] + ' ' + m[2];
+  return sec.toUpperCase();
+}
+
+function updateGigHud() {
+  const r = getActiveRhythm();
+  const sec = engine.currentSection;
+  const sObj = (r.sections && r.sections[sec]) || r.sections.var1;
+
+  const roleEl = document.getElementById('gigHudRole');
+  if (roleEl) roleEl.textContent = sectionRoleTag(sec);
+
+  const secEl = document.getElementById('gigHudSection');
+  if (secEl) secEl.textContent = (sObj && sObj.label) || sec;
+
+  const barBadge = document.getElementById('liveBarBadge');
+  const barEl = document.getElementById('gigHudBar');
+  if (barEl && barBadge) barEl.textContent = barBadge.textContent;
+
+  const bpmEl = document.getElementById('gigHudBpm');
+  const bpmVal = document.getElementById('bpmValue');
+  if (bpmEl && bpmVal) bpmEl.textContent = bpmVal.textContent;
 }
 
 // ===== AUTO-FILL ROUTING (4 VAR + 4 ENDING) =====
@@ -1259,6 +1289,8 @@ engine.onStepCallback = (stepInBar, beatsInBar, sectionStep, meta = {}) => {
       barBadge.classList.remove('is-countin', 'is-break');
     }
   }
+
+  updateGigHud();
 
   const beatInterval = getBeatStepInterval(beatsInBar);
   if (stepInBar % beatInterval === 0) {
