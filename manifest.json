@@ -2,7 +2,7 @@
   "id": "./",
   "name": "StageRhythm Pro",
   "short_name": "StageRhythm",
-  "version": "1.0.5",
+  "version": "1.0.0",
   "description": "Live Arranger & Drum Machine สำหรับเล่นสดบน iPad ออฟไลน์ 100%",
   "start_url": "./index.html",
   "scope": "./",

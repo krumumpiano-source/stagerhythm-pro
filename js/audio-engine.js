@@ -2,7 +2,9 @@ import {
   GM_DRUM_LANES,
   getStepsPerBar,
   getBeatStepInterval,
-  ensureChannelEq
+  ensureChannelEq,
+  CUT_SLOPE_STAGES,
+  normalizeCutSlope
 } from './storage.js';
 import {
   AnalogMasterBus,
@@ -20,12 +22,18 @@ export class RhythmAudioEngine {
     this.routingMode = 'stereo_no_click';
     this.masterDrumVol = 1.0;
     this.masterClickVol = 0.8;
+    this.clickSoundId = 'metro_1'; // 'metro_1' | 'metro_2' | 'metro_3' | 'metro_4' | 'synth'
+    this.clickSampleCache = {}; // kitId -> { hi: AudioBuffer, mid: AudioBuffer, low: AudioBuffer }
+    this._clickLoadPromises = {};
+    this.voiceCountBuffers = [null, null, null, null];
+    this._voiceCountLoadPromise = null;
 
     this.currentSection = 'var1';
     this.queuedSection = null;
     this.returnVariation = 'var1';
     this.loopEditingSection = false;
     this.queuedCutBeats = null;
+    this.isCutBarActive = false;
     this.activeBeatsInBar = 4;
     this.currentBarInSection = 0;
 
@@ -59,9 +67,22 @@ export class RhythmAudioEngine {
 
     this.reverbReturnVol = 0.35;
     this.reverbDecaySec = 1.6;
+    this.reverbPreDelayMs = 18;
+    this.reverbDamping = 35; // 0..100% (higher = darker/warmer reverb tail)
     this.reverbMuted = false;
+    this.reverbEqState = ensureChannelEq({ eqBypass: false, hpfEnabled: true, hpfFreq: 180 });
+    this.reverbSendBus = null;
+    this.reverbPreDelay = null;
+    this.reverbDampFilter = null;
+    this.reverbHpf = null;
+    this.reverbEq = null;
+    this._rtaSourceNode = null;
+    this._rtaTarget = { type: 'main', id: 'main' };
     this.analogBusState = normalizeAnalogBusState(DEFAULT_ANALOG_BUS_STATE, true);
     this.analogBus = null;
+    this.masterEqState = ensureChannelEq({ eqBypass: false, hpfEnabled: false, hpfFreq: 35 });
+    this.mainHpf = null;
+    this.mainEq = null;
     this.busGroupsState = [];
     this.busGroupNodes = {};
 
@@ -78,6 +99,8 @@ export class RhythmAudioEngine {
 
     this.pendingAudioAssets = [];
     this.assetsRestored = false;
+    this._activeKitReadyPromise = null;
+    this._playToken = 0;
 
     this.onStepCallback = null;
     this.onSectionChangeCallback = null;
@@ -112,15 +135,22 @@ export class RhythmAudioEngine {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AudioCtx();
 
-    // True Stereo Drum Master Bus + Analog Master Channel Strip + Splitter + Mono Sum
+    // True Stereo Drum Master Bus + Main Pro EQ (Multi-Slope HPF -> 4-Band EQ -> Multi-Slope LPF)
     this.drumPreBus = this.ctx.createGain();
+    this.mainEqChain = this._createEqChainNodes();
+    this.mainHpf = this.mainEqChain.hpfStages[0];
+    this.mainEq = this.mainEqChain.eq;
+    this.mainLpf = this.mainEqChain.lpfStages[0];
+
     this.analogBus = new AnalogMasterBus(this.ctx, this.analogBusState);
 
     this.drumMasterBus = this.ctx.createGain();
     this.drumMasterBus.gain.value = this.masterDrumVol;
 
-    this.drumPreBus.connect(this.analogBus.input);
+    this.drumPreBus.connect(this.mainEqChain.input);
+    this.mainEqChain.output.connect(this.analogBus.input);
     this.analogBus.output.connect(this.drumMasterBus);
+    this.applyMasterEqState();
 
     this.drumSplitter = this.ctx.createChannelSplitter(2);
     this.drumMonoSum = this.ctx.createGain();
@@ -131,47 +161,57 @@ export class RhythmAudioEngine {
     this.drumMasterBus.connect(this.drumSplitter);
     this.drumMasterBus.connect(this.drumMonoSum);
 
+    // High-Resolution Real-Time Analyzer (RTA) — dynamically tapped to the selected Channel, Bus, Reverb, or Main Out
+    this.rtaAnalyser = this.ctx.createAnalyser();
+    this.rtaAnalyser.fftSize = 4096;
+    this.rtaAnalyser.smoothingTimeConstant = 0.72;
+    this.rtaAnalyser.minDecibels = -90;
+    this.rtaAnalyser.maxDecibels = -4;
+    this._rtaBins = new Uint8Array(this.rtaAnalyser.frequencyBinCount);
+    this._rtaSourceNode = null;
+
     this.clickBus = this.ctx.createGain();
     this.clickBus.gain.value = this.masterClickVol;
 
     this.merger = this.ctx.createChannelMerger(2);
 
-    // Master Safety Limiter to prevent stage clipping
-    this.masterLimiter = this.ctx.createDynamicsCompressor();
-    this.masterLimiter.threshold.value = -2.0;
-    this.masterLimiter.knee.value = 6.0;
-    this.masterLimiter.ratio.value = 12.0;
-    this.masterLimiter.attack.value = 0.002;
-    this.masterLimiter.release.value = 0.12;
+    // Master limiter/compressor REMOVED — transparent passthrough
+    this.masterLimiter = this.ctx.createGain();
+    this.masterLimiter.gain.value = 1;
 
     this.merger.connect(this.masterLimiter);
     this.masterLimiter.connect(this.ctx.destination);
 
-    // Master Reverb Bus
+    // Master Reverb Return Strip: SendBus -> PreDelay -> Convolver -> Damping LPF -> HPF -> 4-Band EQ -> WetGain -> DrumPreBus
+    this.reverbSendBus = this.ctx.createGain();
+    this.reverbPreDelay = this.ctx.createDelay(0.25);
+    this.reverbPreDelay.delayTime.value = Math.max(0, Math.min(0.15, (this.reverbPreDelayMs || 0) / 1000));
     this.reverbConvolver = this.ctx.createConvolver();
+    this.reverbDampFilter = this.ctx.createBiquadFilter();
+    this.reverbDampFilter.type = 'lowpass';
+    this.reverbDampFilter.Q.value = 0.55;
+    this.reverbDampFilter.frequency.value = this._computeDampFreq(this.reverbDamping);
+
+    this.reverbEqChain = this._createEqChainNodes();
+    this.reverbHpf = this.reverbEqChain.hpfStages[0];
+    this.reverbEq = this.reverbEqChain.eq;
+    this.reverbLpf = this.reverbEqChain.lpfStages[0];
+
     this.reverbWetGain = this.ctx.createGain();
     this.reverbWetGain.gain.value = this.reverbMuted ? 0 : this.reverbReturnVol;
     this.rebuildReverbImpulse(this.reverbDecaySec);
 
-    this.reverbConvolver.connect(this.reverbWetGain);
+    this.reverbSendBus.connect(this.reverbPreDelay);
+    this.reverbPreDelay.connect(this.reverbConvolver);
+    this.reverbConvolver.connect(this.reverbDampFilter);
+    this.reverbDampFilter.connect(this.reverbEqChain.input);
+    this.reverbEqChain.output.connect(this.reverbWetGain);
     this.reverbWetGain.connect(this.drumPreBus);
+    this.applyReverbEqState();
 
-    // Per-Channel Strip: 4-Band EQ -> Analog Insert Chain (EQ/Comp/Color) -> StereoPanner -> Gain -> Output (Main or Bus) & Reverb Send
-    const defaultEqSpecs = [
-      { type: 'lowshelf',  freq: 80,   q: 0.7 },
-      { type: 'peaking',   freq: 400,  q: 1.4 },
-      { type: 'peaking',   freq: 2500, q: 1.4 },
-      { type: 'highshelf', freq: 8000, q: 0.7 }
-    ];
+    // Per-Channel Strip: Pro EQ (HPF -> 4-Band -> LPF) -> Analog Insert Chain -> StereoPanner -> Gain -> Output & Reverb Send
     GM_DRUM_LANES.forEach((lane) => {
-      const eq = defaultEqSpecs.map((spec) => {
-        const f = this.ctx.createBiquadFilter();
-        f.type = spec.type;
-        f.frequency.value = spec.freq;
-        f.Q.value = spec.q;
-        f.gain.value = 0;
-        return f;
-      });
+      const eqChain = this._createEqChainNodes();
 
       const insertChain = new AnalogMasterBus(this.ctx, createEmptyInsertChainState(), {
         defaultInserted: false,
@@ -182,21 +222,21 @@ export class RhythmAudioEngine {
       const sendGain = this.ctx.createGain();
       sendGain.gain.value = lane.id === 'kick' ? 0.05 : 0.25;
 
-      eq[0].connect(eq[1]);
-      eq[1].connect(eq[2]);
-      eq[2].connect(eq[3]);
-      eq[3].connect(insertChain.input);
+      eqChain.output.connect(insertChain.input);
       insertChain.output.connect(panner);
       panner.connect(gain);
       gain.connect(this.drumPreBus);
 
       gain.connect(sendGain);
-      sendGain.connect(this.reverbConvolver);
+      sendGain.connect(this.reverbSendBus);
 
       this.channelNodes[lane.id] = {
-        input: eq[0],
-        low: eq[0],
-        eq,
+        input: eqChain.input,
+        low: eqChain.input,
+        eqChain,
+        hpf: eqChain.hpfStages[0],
+        eq: eqChain.eq,
+        lpf: eqChain.lpfStages[0],
         insertChain,
         panner,
         gain,
@@ -207,6 +247,11 @@ export class RhythmAudioEngine {
 
     this.applyRouting();
     this.syncBusGroups(this.busGroupsState);
+    this.setRtaSource(this._rtaTarget.type, this._rtaTarget.id);
+    if (this.clickSoundId && this.clickSoundId !== 'synth') {
+      this.loadClickKit(this.clickSoundId).catch(() => {});
+    }
+    this.loadVoiceCountSamples().catch(() => {});
     if (this.rhythm) {
       this.updateAllChannelMixers();
     }
@@ -238,7 +283,25 @@ export class RhythmAudioEngine {
     if (!this.ctx || this.assetsRestored) return;
     this.assetsRestored = true;
 
+    const overrideKitIds = new Set(
+      Object.values(this.rhythm?.laneKitOverride || {}).filter(Boolean)
+    );
+    const isPriorityAsset = (asset) => {
+      if (asset.type === 'userSample') return true;
+      if (asset.type === 'kit' && asset.kitId) {
+        return asset.kitId === this.activeKitId || overrideKitIds.has(asset.kitId);
+      }
+      return false;
+    };
+
+    const priorityAssets = [];
+    const deferredAssets = [];
     for (const asset of this.pendingAudioAssets) {
+      if (isPriorityAsset(asset)) priorityAssets.push(asset);
+      else deferredAssets.push(asset);
+    }
+
+    const decodeAsset = async (asset) => {
       try {
         if (asset.type === 'kit' && asset.manifest && asset.files) {
           const decodedLayers = await this.decodeKitManifest(asset.manifest, asset.files);
@@ -259,34 +322,84 @@ export class RhythmAudioEngine {
       } catch {
         // Ignore corrupted individual asset without breaking startup
       }
-    }
+    };
 
-    if (this.kitsLibrary[this.activeKitId]) {
-      this.applyKit(this.activeKitId);
-    }
-    if (this.rhythm?.laneKitOverride) {
-      Object.entries(this.rhythm.laneKitOverride).forEach(([laneId, kitId]) => {
-        if (kitId) this.setLaneSoundOverride(laneId, kitId);
-      });
-    }
-    if (this.onAssetsRestoredCallback) {
-      this.onAssetsRestoredCallback();
+    const activePromise = (async () => {
+      for (const asset of priorityAssets) {
+        await decodeAsset(asset);
+      }
+      if (this.kitsLibrary[this.activeKitId]) {
+        this.applyKit(this.activeKitId);
+      }
+      if (this.rhythm?.laneKitOverride) {
+        Object.entries(this.rhythm.laneKitOverride).forEach(([laneId, kitId]) => {
+          if (kitId) this.setLaneSoundOverride(laneId, kitId);
+        });
+      }
+      if (this.onAssetsRestoredCallback) {
+        this.onAssetsRestoredCallback();
+      }
+    })();
+
+    this._activeKitReadyPromise = activePromise;
+    await activePromise;
+
+    // Decode any other non-active saved kits in the background without blocking first playback
+    if (deferredAssets.length > 0) {
+      (async () => {
+        for (const asset of deferredAssets) {
+          await decodeAsset(asset);
+        }
+        if (this.onAssetsRestoredCallback) {
+          this.onAssetsRestoredCallback();
+        }
+      })();
     }
   }
 
   async decodeKitManifest(manifest, rawBuffersMap) {
+    // Deduplicate unique audio files and decode in concurrent batches for fast startup
+    const uniqueFiles = new Set();
+    for (const laneCfg of Object.values(manifest.lanes || {})) {
+      for (const layer of laneCfg.layers || []) {
+        for (const fileName of layer.files || []) {
+          if (rawBuffersMap[fileName]) uniqueFiles.add(fileName);
+        }
+      }
+    }
+
+    const decodedMap = new Map();
+    const fileList = Array.from(uniqueFiles);
+    const CONCURRENCY = 8;
+    let cursor = 0;
+
+    const worker = async () => {
+      while (cursor < fileList.length) {
+        const idx = cursor++;
+        const fileName = fileList[idx];
+        const rawBuf = rawBuffersMap[fileName];
+        if (!rawBuf) continue;
+        try {
+          const copy = rawBuf.slice(0);
+          const decoded = await this.ctx.decodeAudioData(copy);
+          decodedMap.set(fileName, decoded);
+        } catch {
+          // Skip corrupted sample file without failing the whole kit
+        }
+      }
+    };
+
+    const workerCount = Math.min(CONCURRENCY, fileList.length);
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
     const newKitLayers = {};
     for (const [laneId, laneCfg] of Object.entries(manifest.lanes || {})) {
       newKitLayers[laneId] = [];
       for (const layer of laneCfg.layers || []) {
         const buffers = [];
         for (const fileName of layer.files || []) {
-          const rawBuf = rawBuffersMap[fileName];
-          if (rawBuf) {
-            const copy = rawBuf.slice(0);
-            const decoded = await this.ctx.decodeAudioData(copy);
-            buffers.push(decoded);
-          }
+          const decoded = decodedMap.get(fileName);
+          if (decoded) buffers.push(decoded);
         }
         if (buffers.length > 0) {
           newKitLayers[laneId].push({
@@ -309,14 +422,21 @@ export class RhythmAudioEngine {
     for (let ch = 0; ch < 2; ch++) {
       const data = impulse.getChannelData(ch);
       for (let i = 0; i < len; i++) {
-        const env = Math.pow(1 - i / len, 2.4);
+        const x = 1 - i / len;
+        const env = x * x * Math.sqrt(x);
         data[i] = (Math.random() * 2 - 1) * env;
       }
     }
     this.reverbConvolver.buffer = impulse;
   }
 
-  setReverbParams({ returnVol, decaySec, muted }) {
+  _computeDampFreq(dampingPct = 35) {
+    const d = Math.max(0, Math.min(100, Number(dampingPct) || 0)) / 100;
+    // 0% damping = 18 kHz (bright plate), 100% damping = 2.4 kHz (dark warm room)
+    return 18000 * Math.pow(2400 / 18000, d);
+  }
+
+  setReverbParams({ returnVol, decaySec, preDelayMs, damping, muted }) {
     if (typeof muted === 'boolean') {
       this.reverbMuted = muted;
     }
@@ -327,12 +447,149 @@ export class RhythmAudioEngine {
       const targetVol = this.reverbMuted ? 0 : this.reverbReturnVol;
       this.reverbWetGain.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.02);
     }
+    if (typeof preDelayMs === 'number') {
+      this.reverbPreDelayMs = Math.max(0, Math.min(150, preDelayMs));
+      if (this.ctx && this.reverbPreDelay) {
+        this.reverbPreDelay.delayTime.setTargetAtTime(this.reverbPreDelayMs / 1000, this.ctx.currentTime, 0.015);
+      }
+    }
+    if (typeof damping === 'number') {
+      this.reverbDamping = Math.max(0, Math.min(100, damping));
+      if (this.ctx && this.reverbDampFilter) {
+        this.reverbDampFilter.frequency.setTargetAtTime(this._computeDampFreq(this.reverbDamping), this.ctx.currentTime, 0.02);
+      }
+    }
     if (typeof decaySec === 'number') {
       this.reverbDecaySec = decaySec;
       if (this.ctx) {
         this.rebuildReverbImpulse(decaySec);
       }
     }
+  }
+
+  _createEqChainNodes() {
+    const makeFlat = (type = 'peaking', freq = 1000, q = 0.707) => {
+      const f = this.ctx.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = freq;
+      f.Q.value = q;
+      f.gain.value = 0;
+      return f;
+    };
+    const hpfStages = [0, 1, 2, 3].map(() => makeFlat('peaking', 80, 0.707));
+    const eqSpecs = [
+      { type: 'lowshelf',  freq: 80,   q: 0.7 },
+      { type: 'peaking',   freq: 400,  q: 1.4 },
+      { type: 'peaking',   freq: 2500, q: 1.4 },
+      { type: 'highshelf', freq: 8000, q: 0.7 }
+    ];
+    const eq = eqSpecs.map((s) => makeFlat(s.type, s.freq, s.q));
+    const lpfStages = [0, 1, 2, 3].map(() => makeFlat('peaking', 18000, 0.707));
+
+    const all = [...hpfStages, ...eq, ...lpfStages];
+    for (let i = 0; i < all.length - 1; i++) {
+      all[i].connect(all[i + 1]);
+    }
+    return {
+      hpfStages,
+      eq,
+      lpfStages,
+      allNodes: all,
+      input: all[0],
+      output: all[all.length - 1]
+    };
+  }
+
+  _applyEqChainParams(chain, rawCfg) {
+    if (!this.ctx || !chain) return;
+    const cfg = ensureChannelEq(rawCfg);
+    const now = this.ctx.currentTime;
+    const bypassed = Boolean(cfg.eqBypass);
+    const allowedTypes = new Set(['peaking', 'lowshelf', 'highshelf', 'highpass', 'lowpass', 'notch']);
+
+    // Multi-stage Butterworth HPF (12 / 18 / 24 / 36 / 48 dB/oct)
+    const hpfStagesSpec = (!bypassed && cfg.hpfEnabled)
+      ? (CUT_SLOPE_STAGES[normalizeCutSlope(cfg.hpfSlope)] || CUT_SLOPE_STAGES[12])
+      : [];
+    const safeHpfFreq = Math.max(20, Math.min(500, Number(cfg.hpfFreq) || 80));
+    chain.hpfStages.forEach((node, i) => {
+      const spec = hpfStagesSpec[i];
+      if (!spec) {
+        if (node.type !== 'peaking') node.type = 'peaking';
+        node.gain.setTargetAtTime(0, now, 0.015);
+        return;
+      }
+      if (node.type !== 'highpass') node.type = 'highpass';
+      const f = Math.max(18, Math.min(20000, safeHpfFreq * spec.mult));
+      node.frequency.setTargetAtTime(f, now, 0.015);
+      node.Q.setTargetAtTime(spec.q, now, 0.015);
+    });
+
+    // 4-Band Parametric EQ (per-band type, enable, freq, Q, gain)
+    chain.eq.forEach((node, idx) => {
+      const b = cfg.eq[idx];
+      if (!b || bypassed || !b.enabled) {
+        if (node.type !== 'peaking') node.type = 'peaking';
+        node.gain.setTargetAtTime(0, now, 0.015);
+        return;
+      }
+      const nextType = allowedTypes.has(b.type) ? b.type : 'peaking';
+      if (node.type !== nextType) node.type = nextType;
+      node.frequency.setTargetAtTime(Math.max(20, Math.min(20000, Number(b.freq) || 1000)), now, 0.015);
+      node.Q.setTargetAtTime(Math.max(0.2, Math.min(12, Number(b.q) || 1.0)), now, 0.015);
+      node.gain.setTargetAtTime(Math.max(-18, Math.min(18, Number(b.gain) || 0)), now, 0.015);
+    });
+
+    // Multi-stage Butterworth LPF (12 / 18 / 24 / 36 / 48 dB/oct)
+    const lpfStagesSpec = (!bypassed && cfg.lpfEnabled)
+      ? (CUT_SLOPE_STAGES[normalizeCutSlope(cfg.lpfSlope)] || CUT_SLOPE_STAGES[12])
+      : [];
+    const safeLpfFreq = Math.max(1000, Math.min(20000, Number(cfg.lpfFreq) || 18000));
+    chain.lpfStages.forEach((node, i) => {
+      const spec = lpfStagesSpec[i];
+      if (!spec) {
+        if (node.type !== 'peaking') node.type = 'peaking';
+        node.gain.setTargetAtTime(0, now, 0.015);
+        return;
+      }
+      if (node.type !== 'lowpass') node.type = 'lowpass';
+      const invMult = spec.mult ? (1 / spec.mult) : 1.0;
+      const f = Math.max(800, Math.min(21000, safeLpfFreq * invMult));
+      node.frequency.setTargetAtTime(f, now, 0.015);
+      node.Q.setTargetAtTime(spec.q, now, 0.015);
+    });
+  }
+
+  setReverbEqState(cfg) {
+    this.reverbEqState = ensureChannelEq(cfg ? JSON.parse(JSON.stringify(cfg)) : { eqBypass: false, hpfEnabled: true, hpfFreq: 180 });
+    this.applyReverbEqState();
+  }
+
+  applyReverbEqState() {
+    this._applyEqChainParams(this.reverbEqChain, this.reverbEqState);
+  }
+
+  setRtaSource(targetType, targetId) {
+    this._rtaTarget = { type: targetType || 'main', id: targetId || 'main' };
+    if (!this.ctx || !this.rtaAnalyser) return;
+
+    let nextNode = this.drumMasterBus;
+    if (targetType === 'channel' && this.channelNodes[targetId]?.gain) {
+      nextNode = this.channelNodes[targetId].gain;
+    } else if (targetType === 'bus' && this.busGroupNodes[targetId]?.gain) {
+      nextNode = this.busGroupNodes[targetId].gain;
+    } else if (targetType === 'reverb' && this.reverbWetGain) {
+      nextNode = this.reverbWetGain;
+    }
+
+    if (this._rtaSourceNode === nextNode) return;
+    if (this._rtaSourceNode) {
+      try { this._rtaSourceNode.disconnect(this.rtaAnalyser); } catch {}
+    }
+    try {
+      nextNode.connect(this.rtaAnalyser);
+      this._rtaSourceNode = nextNode;
+    } catch {}
   }
 
   setChannelReverbSend(laneId, amount) {
@@ -365,9 +622,11 @@ export class RhythmAudioEngine {
     const now = this.ctx.currentTime;
 
     this.busGroupsState.forEach((bus) => {
+      ensureChannelEq(bus);
       let node = this.busGroupNodes[bus.id];
       if (!node) {
         const input = this.ctx.createGain();
+        const eqChain = this._createEqChainNodes();
         const insertChain = new AnalogMasterBus(this.ctx, bus.inserts || createEmptyInsertChainState(), {
           defaultInserted: false,
           withAnalyser: false
@@ -376,14 +635,15 @@ export class RhythmAudioEngine {
         const gain = this.ctx.createGain();
         const reverbSend = this.ctx.createGain();
 
-        input.connect(insertChain.input);
+        input.connect(eqChain.input);
+        eqChain.output.connect(insertChain.input);
         insertChain.output.connect(panner);
         panner.connect(gain);
         gain.connect(this.drumPreBus);
         gain.connect(reverbSend);
-        reverbSend.connect(this.reverbConvolver);
+        reverbSend.connect(this.reverbSendBus);
 
-        node = { input, insertChain, panner, gain, reverbSend };
+        node = { input, eqChain, insertChain, panner, gain, reverbSend };
         this.busGroupNodes[bus.id] = node;
       }
 
@@ -394,6 +654,7 @@ export class RhythmAudioEngine {
       node.panner.pan.setTargetAtTime(Number(bus.pan) || 0, now, 0.015);
       const revVal = bus.reverbMuted ? 0 : Math.max(0, Math.min(1.5, Number(bus.reverbSend) || 0));
       node.reverbSend.gain.setTargetAtTime(revVal, now, 0.015);
+      this._applyEqChainParams(node.eqChain, bus);
       node.insertChain.applyState(bus.inserts || createEmptyInsertChainState());
     });
 
@@ -401,6 +662,58 @@ export class RhythmAudioEngine {
     if (this.rhythm) {
       this.updateAllChannelMixers();
     }
+  }
+
+  setMasterEqState(cfg) {
+    this.masterEqState = ensureChannelEq(cfg ? JSON.parse(JSON.stringify(cfg)) : { eqBypass: false, hpfEnabled: false, hpfFreq: 35 });
+    this.applyMasterEqState();
+  }
+
+  applyMasterEqState() {
+    this._applyEqChainParams(this.mainEqChain, this.masterEqState);
+  }
+
+  getEqResponseDb(targetType, targetId, freqs) {
+    if (!this.ctx || !freqs?.length) return null;
+    let nodes = [];
+    if (targetType === 'main' && this.mainEqChain) {
+      nodes = this.mainEqChain.allNodes;
+    } else if (targetType === 'reverb' && this.reverbEqChain) {
+      nodes = this.reverbEqChain.allNodes;
+    } else if (targetType === 'bus') {
+      const busNode = this.busGroupNodes[targetId];
+      if (busNode?.eqChain) nodes = busNode.eqChain.allNodes;
+    } else if (targetType === 'channel') {
+      const ch = this.channelNodes[targetId];
+      if (ch?.eqChain) nodes = ch.eqChain.allNodes;
+    }
+    if (!nodes.length) return null;
+
+    const totalMag = new Float32Array(freqs.length).fill(1);
+    const mag = new Float32Array(freqs.length);
+    const phase = new Float32Array(freqs.length);
+    for (const node of nodes) {
+      if (typeof node.getFrequencyResponse !== 'function') continue;
+      node.getFrequencyResponse(freqs, mag, phase);
+      for (let i = 0; i < freqs.length; i++) {
+        totalMag[i] *= mag[i];
+      }
+    }
+    const db = new Float32Array(freqs.length);
+    for (let i = 0; i < freqs.length; i++) {
+      db[i] = 20 * Math.log10(Math.max(0.0001, totalMag[i]));
+    }
+    return db;
+  }
+
+  getRtaSpectrum() {
+    if (!this.ctx || !this.rtaAnalyser || !this._rtaBins) return null;
+    this.rtaAnalyser.getByteFrequencyData(this._rtaBins);
+    return {
+      bins: this._rtaBins,
+      sampleRate: this.ctx.sampleRate || 48000,
+      fftSize: this.rtaAnalyser.fftSize
+    };
   }
 
   setAnalogBusState(nextState) {
@@ -465,30 +778,15 @@ export class RhythmAudioEngine {
     const now = this.ctx.currentTime;
 
     const trim = this.velocityBalanceTrims?.[laneId]?.gainMult ?? 1.0;
-    const effectiveGain = Math.max(0, Math.min(2.0, (Number(cfg.gain) || 0) * trim));
+    const rawRhythmTrim = this.rhythm?.laneVolumeTrim?.[laneId];
+    const rhythmTrim = Number.isFinite(Number(rawRhythmTrim))
+      ? Math.max(0, Math.min(2.0, Number(rawRhythmTrim)))
+      : 1.0;
+    const effectiveGain = Math.max(0, Math.min(2.0, (Number(cfg.gain) || 0) * trim * rhythmTrim));
     ch.gain.gain.setTargetAtTime(audible ? effectiveGain : 0, now, 0.015);
     ch.panner.pan.setTargetAtTime(cfg.pan, now, 0.015);
 
-    const allowedTypes = new Set(['peaking', 'lowshelf', 'highshelf', 'highpass', 'lowpass', 'notch']);
-    const bypassed = Boolean(cfg.eqBypass);
-
-    ch.eq.forEach((node, idx) => {
-      const b = cfg.eq[idx];
-      if (!b || bypassed || !b.enabled) {
-        // Transparent bypass: peaking with 0 dB gain passes signal completely flat
-        if (node.type !== 'peaking') node.type = 'peaking';
-        node.gain.setTargetAtTime(0, now, 0.015);
-        return;
-      }
-      const nextType = allowedTypes.has(b.type) ? b.type : 'peaking';
-      if (node.type !== nextType) node.type = nextType;
-      const safeFreq = Math.max(20, Math.min(20000, Number(b.freq) || 1000));
-      const safeQ = Math.max(0.2, Math.min(12, Number(b.q) || 1.0));
-      const safeGain = Math.max(-18, Math.min(18, Number(b.gain) || 0));
-      node.frequency.setTargetAtTime(safeFreq, now, 0.015);
-      node.Q.setTargetAtTime(safeQ, now, 0.015);
-      node.gain.setTargetAtTime(safeGain, now, 0.015);
-    });
+    this._applyEqChainParams(ch.eqChain, cfg);
 
     if (typeof cfg.reverbSend === 'number') {
       this.setChannelReverbSend(laneId, cfg.reverbMuted ? 0 : cfg.reverbSend);
@@ -686,10 +984,9 @@ export class RhythmAudioEngine {
 
   start() {
     if (!this.rhythm || !this.rhythm.sections?.[this.currentSection]) return;
-    this.initAudio();
-    if (this.ctx.state === 'suspended') this.ctx.resume();
     if (this.isPlaying) return;
 
+    this.initAudio();
     this.cancelFadeOut();
     this.isPlaying = true;
     this.isBreakActive = false;
@@ -698,15 +995,63 @@ export class RhythmAudioEngine {
     this.remainingCountInBars = this.countInBars;
 
     const secObj = this.rhythm.sections[this.currentSection];
-    this.activeBeatsInBar = this.remainingCountInBars > 0
-      ? (secObj.beats || 4)
-      : (this.queuedCutBeats || secObj.beats || 4);
+    if (this.remainingCountInBars > 0) {
+      this.activeBeatsInBar = secObj.beats || 4;
+      this.isCutBarActive = false;
+    } else if (this.queuedCutBeats) {
+      this.activeBeatsInBar = this.queuedCutBeats;
+      this.isCutBarActive = true;
+    } else {
+      this.activeBeatsInBar = secObj.beats || 4;
+      this.isCutBarActive = false;
+    }
 
-    this.nextNoteTime = this.ctx.currentTime + 0.05;
-    this.timerID = setInterval(() => this.scheduler(), 20);
+    const token = ++this._playToken;
+    const needsResume = this.ctx.state !== 'running';
+    const hasLoadedKit = Object.keys(this.kitLayers || {}).length > 0;
+    const needsKitDecode = !hasLoadedKit && this._activeKitReadyPromise !== null;
+
+    const beginScheduling = () => {
+      if (!this.isPlaying || token !== this._playToken || !this.ctx) return;
+      // Anchor strictly on Beat 1 (step 0, bar 0) AFTER AudioContext is running & kit samples are decoded
+      this.currentStep = 0;
+      this.currentBarInSection = 0;
+      this.remainingCountInBars = this.countInBars;
+      const activeSec = this.rhythm?.sections?.[this.currentSection];
+      if (this.remainingCountInBars > 0) {
+        this.activeBeatsInBar = activeSec?.beats || 4;
+        this.isCutBarActive = false;
+      } else if (this.queuedCutBeats) {
+        this.activeBeatsInBar = this.queuedCutBeats;
+        this.isCutBarActive = true;
+        this.queuedCutBeats = null;
+      } else {
+        this.activeBeatsInBar = activeSec?.beats || 4;
+        this.isCutBarActive = false;
+      }
+
+      this.nextNoteTime = this.ctx.currentTime + 0.04;
+      this.scheduler();
+      this.timerID = setInterval(() => this.scheduler(), 20);
+    };
+
+    if (!needsResume && !needsKitDecode) {
+      beginScheduling();
+      return;
+    }
+
+    const waiters = [];
+    if (needsResume) {
+      waiters.push(this.ctx.resume().catch(() => {}));
+    }
+    if (needsKitDecode) {
+      waiters.push(this._activeKitReadyPromise.catch(() => {}));
+    }
+    Promise.all(waiters).then(beginScheduling);
   }
 
   stop() {
+    this._playToken++;
     this.isPlaying = false;
     clearInterval(this.timerID);
     this.timerID = null;
@@ -718,13 +1063,46 @@ export class RhythmAudioEngine {
     this.queuedSection = null;
     this.queuedRhythm = null;
     this.queuedCutBeats = null;
+    this.isCutBarActive = false;
     this.isBreakActive = false;
     this.remainingCountInBars = 0;
     this.currentBarInSection = 0;
   }
 
+  // Smart live-stage 1-bar meter cut (2/4, 3/4, 5/4):
+  // - If playing and currentStep < targetSteps: cuts/extends the CURRENT bar immediately!
+  // - If currentStep already passed targetSteps (or in count-in / stopped): queues for the NEXT bar!
+  // - Tapping the same active/queued cut again cancels it cleanly.
+  requestBarCut(beats) {
+    const targetBeats = Number(beats);
+    if (![2, 3, 5].includes(targetBeats)) return { mode: 'cancelled' };
+    const secObj = this.rhythm?.sections?.[this.currentSection];
+    const baseBeats = secObj?.beats || 4;
+
+    if (this.queuedCutBeats === targetBeats) {
+      this.queuedCutBeats = null;
+      return { mode: 'cancelled' };
+    }
+    if (this.isPlaying && this.isCutBarActive && this.activeBeatsInBar === targetBeats) {
+      this.isCutBarActive = false;
+      this.activeBeatsInBar = baseBeats;
+      return { mode: 'cancelled' };
+    }
+
+    const targetSteps = getStepsPerBar(targetBeats);
+    if (this.isPlaying && this.remainingCountInBars === 0 && this.currentStep < targetSteps) {
+      this.activeBeatsInBar = targetBeats;
+      this.isCutBarActive = true;
+      this.queuedCutBeats = null;
+      return { mode: 'immediate', beats: targetBeats };
+    }
+
+    this.queuedCutBeats = targetBeats;
+    return { mode: 'queued', beats: targetBeats };
+  }
+
   scheduler() {
-    if (!this.isPlaying || !this.ctx) return;
+    if (!this.isPlaying || !this.ctx || this.ctx.state !== 'running') return;
     const lookahead = 0.1;
     // Prevent massive drum/click burst if the tab was backgrounded or stalled
     if (this.nextNoteTime < this.ctx.currentTime - 0.15) {
@@ -746,16 +1124,25 @@ export class RhythmAudioEngine {
       const beatIndex = Math.floor(stepInBar / beatInterval);
       const isDownbeat = beatIndex === 0;
       const isSecondaryAccent = this.activeBeatsInBar === 6 && beatIndex === 3;
-      this.triggerClick(time, isDownbeat, isSecondaryAccent);
+      if (this.remainingCountInBars > 0 && beatIndex >= 0 && beatIndex < 4) {
+        this.triggerVoiceCount(beatIndex, time);
+      } else {
+        this.triggerClick(time, isDownbeat, isSecondaryAccent);
+      }
     }
 
-    const sectionStep = barIndex * stepsPerBar + stepInBar;
+    const secStepsPerBar = getStepsPerBar(secObj.beats || 4);
+    const mappedStepInBar = stepInBar < secStepsPerBar
+      ? stepInBar
+      : (secStepsPerBar >= 12 ? (stepInBar - 8) % secStepsPerBar : (stepInBar % secStepsPerBar));
+    const sectionStep = barIndex * secStepsPerBar + mappedStepInBar;
     const secBars = Math.max(1, secObj.bars || 1);
     const stepMeta = {
       barIndex,
       secBars,
       remainingCountInBars: this.remainingCountInBars,
-      isBreakActive: this.isBreakActive
+      isBreakActive: this.isBreakActive,
+      isCutBarActive: this.isCutBarActive
     };
 
     if (this.remainingCountInBars > 0) {
@@ -823,17 +1210,25 @@ export class RhythmAudioEngine {
           }
         }
 
-        // Live POCKET offset: apply rhythm.pocketMs to snare/rim backbeats when note has no custom offsetMs
+        // DAW Per-Note Probability (1..100%): allows organic variation like Ableton/Logic Drummer
+        if (Number.isFinite(Number(n.prob)) && Number(n.prob) < 100) {
+          if (Math.random() * 100 >= Math.max(0, Number(n.prob))) return;
+        }
+
+        // Live POCKET offset: always applies live to backbeat snare/rim so the POCKET slider responds immediately
         const isBackbeatLane = n.laneId === 'snare' || n.laneId === 'rim';
-        const livePocketMs = (isBackbeatLane && !n.offsetMs && Number.isFinite(Number(this.rhythm.pocketMs)))
+        const isBackbeatPos = this.activeBeatsInBar === 6
+          ? stepInBar === 6
+          : (stepInBar === 4 || stepInBar === 12);
+        const livePocketMs = (isBackbeatLane && isBackbeatPos && Number.isFinite(Number(this.rhythm.pocketMs)))
           ? Number(this.rhythm.pocketMs)
           : 0;
         const microOffset = ((n.offsetMs || 0) + livePocketMs) / 1000;
         const playTime = Math.max(this.ctx.currentTime, time + effectiveSwingDelay + microOffset + humanJitter);
         const formulaVel = resolvePresetVelocity(this.velocityPreset, n.laneId, stepInBar, this.activeBeatsInBar);
         let vel;
-        if (formulaVel !== null) {
-          // Fixed Grid Velocity Formula active: enforce exact preset velocity with zero random jitter
+        if (formulaVel !== null && !n.customVel) {
+          // Fixed Grid Velocity Formula active: enforce preset velocity on non-customized notes
           vel = formulaVel;
         } else {
           // Per-hit velocity humanization: subtle ±% variation so repeated hits don't
@@ -865,7 +1260,22 @@ export class RhythmAudioEngine {
             vel = Math.min(127, Math.round(vel * (1 + 0.12 * progress)));
           }
         }
-        this.triggerDrum(n.laneId, vel / 127, playTime);
+
+        // DAW Sub-division / Tuplet support:
+        // ratchet = hits count (1..6), tupleSpan = span in 1/16 steps (default 1)
+        // e.g. 1/32 => ratchet 2, span 1 | 1/8T => ratchet 3, span 4 | 1/16 5:4 => ratchet 5, span 4
+        const ratchet = Math.max(1, Math.min(6, Math.round(Number(n.ratchet) || 1)));
+        const tupleSpan = Math.max(1, Math.min(16, Number(n.tupleSpan) || 1));
+        if (ratchet === 1) {
+          this.triggerDrum(n.laneId, vel / 127, playTime);
+        } else {
+          const subStepSec = (stepDuration * tupleSpan) / ratchet;
+          for (let rIdx = 0; rIdx < ratchet; rIdx++) {
+            const dyn = rIdx === 0 ? 1.0 : (rIdx % 2 === 1 ? 0.82 : 0.90);
+            const subVel = Math.max(18, Math.min(127, Math.round(vel * dyn)));
+            this.triggerDrum(n.laneId, subVel / 127, playTime + rIdx * subStepSec);
+          }
+        }
 
         // Flam: a soft grace note on the same drum lands a few ms BEFORE the main stroke.
         // Stored as a flag on the main note (n.flam = true | gap in ms) so the grid stays
@@ -938,6 +1348,7 @@ export class RhythmAudioEngine {
       const hasImmediateOverride = Boolean(
         this.queuedRhythm ||
         this.queuedCutBeats ||
+        this.isCutBarActive ||
         this.isBreakActive ||
         (!isOneShotSection && this.queuedSection)
       );
@@ -1058,9 +1469,11 @@ export class RhythmAudioEngine {
     const secObj = this.rhythm.sections[this.currentSection];
     if (this.queuedCutBeats) {
       this.activeBeatsInBar = this.queuedCutBeats;
+      this.isCutBarActive = true;
       this.queuedCutBeats = null;
     } else {
       this.activeBeatsInBar = secObj.beats || 4;
+      this.isCutBarActive = false;
     }
 
     if (this.onSectionChangeCallback) {
@@ -1068,14 +1481,152 @@ export class RhythmAudioEngine {
     }
   }
 
-  triggerClick(time, isDownbeat, isSecondaryAccent = false) {
+  setClickSound(soundId) {
+    const valid = new Set(['metro_1', 'metro_2', 'metro_3', 'metro_4', 'synth']);
+    this.clickSoundId = valid.has(soundId) ? soundId : 'metro_1';
+    if (this.ctx && this.clickSoundId !== 'synth') {
+      return this.loadClickKit(this.clickSoundId);
+    }
+    return Promise.resolve(null);
+  }
+
+  async loadClickKit(soundId = this.clickSoundId) {
+    if (!soundId || soundId === 'synth') return null;
+    if (this.clickSampleCache[soundId]) return this.clickSampleCache[soundId];
+    if (this._clickLoadPromises[soundId]) return this._clickLoadPromises[soundId];
+    if (!this.ctx) this.initAudio();
+    if (!this.ctx || typeof fetch !== 'function') return null;
+
+    const num = soundId.replace('metro_', '');
+    const urls = {
+      hi: `./audio/metronome/metronome-${num}-hi.wav`,
+      mid: `./audio/metronome/metronome-${num}-mid.wav`,
+      low: `./audio/metronome/metronome-${num}-low.wav`
+    };
+
+    const p = Promise.all(
+      Object.entries(urls).map(async ([slot, url]) => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+        const ab = await res.arrayBuffer();
+        const buf = await this.ctx.decodeAudioData(ab);
+        return [slot, buf];
+      })
+    )
+      .then((entries) => {
+        const kit = Object.fromEntries(entries);
+        this.clickSampleCache[soundId] = kit;
+        return kit;
+      })
+      .catch(() => null)
+      .finally(() => {
+        delete this._clickLoadPromises[soundId];
+      });
+
+    this._clickLoadPromises[soundId] = p;
+    return p;
+  }
+
+  async previewClick() {
+    this.initAudio();
+    if (this.ctx.state === 'suspended') {
+      await this.ctx.resume().catch(() => {});
+    }
+    if (this.clickSoundId !== 'synth') {
+      await this.loadClickKit(this.clickSoundId);
+    }
+    const now = this.ctx.currentTime + 0.02;
+    const beatSec = 60 / Math.max(60, Math.min(200, this.bpm || 120));
+    const dest = this.routingMode === 'stereo_no_click' ? this.ctx.destination : this.clickBus;
+    this.triggerClick(now, true, false, dest);
+    this.triggerClick(now + beatSec, false, false, dest);
+  }
+
+  async loadVoiceCountSamples() {
+    if (this.voiceCountBuffers.every(Boolean)) return this.voiceCountBuffers;
+    if (this._voiceCountLoadPromise) return this._voiceCountLoadPromise;
+    if (!this.ctx) this.initAudio();
+    if (!this.ctx || typeof fetch !== 'function') return null;
+
+    const urls = [
+      './audio/metronome/count-1.wav',
+      './audio/metronome/count-2.wav',
+      './audio/metronome/count-3.wav',
+      './audio/metronome/count-4.wav'
+    ];
+    this._voiceCountLoadPromise = Promise.all(
+      urls.map(async (url, idx) => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+        const ab = await res.arrayBuffer();
+        const buf = await this.ctx.decodeAudioData(ab);
+        this.voiceCountBuffers[idx] = buf;
+        return buf;
+      })
+    )
+      .catch(() => null)
+      .finally(() => {
+        this._voiceCountLoadPromise = null;
+      });
+    return this._voiceCountLoadPromise;
+  }
+
+  triggerVoiceCount(beatIdx, time, destNode = null, withClick = true) {
+    const targetBus = destNode || this.clickBus;
+    if (!this.ctx || !targetBus) return;
+    const idx = Math.floor(Number(beatIdx));
+    // Always fire the crisp metronome click alongside the voice count (1-2-3-4)
+    if (withClick) {
+      this.triggerClick(time, idx === 0, false, targetBus);
+    }
+    const buf = (idx >= 0 && idx < 4) ? this.voiceCountBuffers[idx] : null;
+    if (buf) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(1.0, time);
+      src.connect(gain);
+      gain.connect(targetBus);
+      src.start(time);
+      return;
+    }
+    if (!withClick) {
+      this.triggerClick(time, idx === 0, false, targetBus);
+    }
+  }
+
+  triggerClick(time, isDownbeat, isSecondaryAccent = false, destNode = null) {
+    const targetBus = destNode || this.clickBus;
+    if (!this.ctx || !targetBus) return;
+
+    const kit = this.clickSoundId !== 'synth' ? this.clickSampleCache[this.clickSoundId] : null;
+    if (kit) {
+      const buf = isDownbeat
+        ? (kit.hi || kit.mid || kit.low)
+        : isSecondaryAccent
+          ? (kit.mid || kit.low || kit.hi)
+          : (kit.mid || kit.low || kit.hi);
+      if (buf) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const gain = this.ctx.createGain();
+        const vol = isDownbeat ? 1.0 : isSecondaryAccent ? 0.85 : 0.72;
+        gain.gain.setValueAtTime(vol, time);
+        src.connect(gain);
+        gain.connect(targetBus);
+        src.start(time);
+        return;
+      }
+    }
+
+    // Fallback synth click (or when user explicitly selects Synth Beep)
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.frequency.value = isDownbeat ? 1250 : isSecondaryAccent ? 980 : 800;
     gain.gain.setValueAtTime(isDownbeat ? 0.4 : 0.3, time);
     gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
     osc.connect(gain);
-    gain.connect(this.clickBus);
+    gain.connect(targetBus);
     osc.start(time);
     osc.stop(time + 0.06);
   }

@@ -9,10 +9,10 @@ function triangularRand(range) {
 }
 
 /**
- * EZdrummer 3-inspired Velocity & Micro-Timing Humanizer
+ * Velocity & Micro-Timing Humanizer
  * Supports alternating-hand velocity shading, pocket delay, and subtle timing drift.
  */
-export function applyEzGrooveFormula(notes, formulaType, pocketMs = 6, beats = 4) {
+export function applyGrooveFormula(notes, formulaType, pocketMs = 6, beats = 4) {
   const stepsPerBar = getStepsPerBar(beats);
   const beatInterval = getBeatStepInterval(beats);
 
@@ -44,7 +44,7 @@ export function applyEzGrooveFormula(notes, formulaType, pocketMs = 6, beats = 4
         vel -= isWeakHand ? 7 : 0;
       }
       offsetMs = isBackbeatSnare && note.laneId === 'snare'
-        ? pocketMs
+        ? 0
         : note.laneId === 'hhc'
         ? -2 + Math.round(triangularRand(2))
         : Math.round(triangularRand(2));
@@ -54,7 +54,7 @@ export function applyEzGrooveFormula(notes, formulaType, pocketMs = 6, beats = 4
         vel += isOffbeat ? 5 : -4;
       }
       offsetMs = isBackbeatSnare && note.laneId === 'snare'
-        ? pocketMs
+        ? 0
         : isOffbeat && note.laneId === 'hhc'
         ? 2
         : -1;
@@ -68,12 +68,12 @@ export function applyEzGrooveFormula(notes, formulaType, pocketMs = 6, beats = 4
         }
       }
       offsetMs = note.laneId === 'snare'
-        ? (isBackbeatSnare ? pocketMs : pocketMs + Math.round(triangularRand(3)))
+        ? (isBackbeatSnare ? 0 : Math.round(triangularRand(3)))
         : note.laneId === 'hhc'
         ? -2 + Math.round(triangularRand(2))
         : Math.round(triangularRand(2));
     } else if (formulaType === 'humanize') {
-      // Preserve existing musical dynamics, add EZdrummer-style alternating hand + micro-timing feel
+      // Preserve existing musical dynamics, add alternating-hand + micro-timing feel
       const handShade =
         (note.laneId === 'hhc' || note.laneId === 'ride' || note.laneId === 'tambourine' || note.laneId === 'shaker') && isWeakHand
           ? -6
@@ -83,7 +83,7 @@ export function applyEzGrooveFormula(notes, formulaType, pocketMs = 6, beats = 4
       vel = vel + handShade + Math.round(triangularRand(7));
       const baseDrift =
         note.laneId === 'snare' && isBackbeatSnare
-          ? pocketMs
+          ? Math.round(triangularRand(2))
           : note.laneId === 'kick'
           ? Math.round(triangularRand(2))
           : note.laneId === 'hhc' || note.laneId === 'ride'
@@ -91,10 +91,8 @@ export function applyEzGrooveFormula(notes, formulaType, pocketMs = 6, beats = 4
           : Math.round(triangularRand(3));
       offsetMs = clamp(Math.round((offsetMs * 0.5) + baseDrift), -25, 25);
     } else if (formulaType === 'none') {
-      // Keep original velocities & micro-timing intact, only apply pocket to backbeat snare if pocketMs != 0
-      if (note.laneId === 'snare' && isBackbeatSnare && offsetMs === 0) {
-        offsetMs = pocketMs;
-      }
+      // Keep original velocities & micro-timing intact; live POCKET slider handles backbeat pocket in audio-engine.js
+      offsetMs = Number.isFinite(note.offsetMs) ? note.offsetMs : 0;
     }
 
     if (formulaType !== 'none' && formulaType !== 'humanize') {
@@ -269,7 +267,7 @@ export function parseAndSliceMidi(
   const drumChannelOnly = options?.drumChannelOnly !== false;
   const preserveFeel = options?.preserveFeel !== false;
 
-  // Prefer GM Drum Channel 10 (index 9). If none found, fall back to all channels (EZdrummer/drum-only MIDI files often use Ch.1).
+  // Prefer GM Drum Channel 10 (index 9). If none found, fall back to all channels (drum-only MIDI files often use Ch.1).
   const filteredEvents =
     drumChannelOnly && hasCh10
       ? rawEvents.filter((ev) => ev.ch === 9)
@@ -339,12 +337,15 @@ export function parseAndSliceMidi(
 }
 
 /**
- * Classifies an EZdrummer 3 / Toontrack MIDI filename or relative path
+ * Classifies an drum library MIDI filename or relative path
  * (e.g. "055-S021@INTRO/Intro 01.mid", "Chorus_02.mid", "Fill 03.mid", "Endings 03.mid")
  * into StageRhythm Pro section group: intro | var1 | var2 | var3 | var4 | fill | ending.
  */
-export function classifyEzSectionFromPath(filePathOrName = '') {
-  const s = String(filePathOrName).toUpperCase();
+export function classifySectionFromPath(filePathOrName = '') {
+  // Drum-library filenames commonly use '_' (e.g. "Chorus_02.mid").
+  // The `\b` word boundaries below treat '_' as a word character, so those would never match.
+  // Normalise separators to spaces so the single-word section keywords match reliably.
+  const s = String(filePathOrName).toUpperCase().replace(/[-_]+/g, ' ').trim();
 
   if (/\b(FILL|FILLS|TURNAROUND|ROLL)\b|@FILL/.test(s)) return 'fill';
   if (/\bOUTRO[\s_-]?GROOVE\b/.test(s)) return 'var4';

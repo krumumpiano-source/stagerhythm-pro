@@ -8,11 +8,25 @@
 - `manifest.json` & `sw.js` — ตั้งค่า PWA และการแคชไฟล์ใช้งานออฟไลน์
 - `js/storage.js` — จัดเก็บสถานะและไฟล์เสียง Sample/Kit ถาวรใน IndexedDB v2
 - `js/audio-engine.js` — Web Audio Lookahead Engine, Stereo Routing/Split L-R, Master Limiter, 6/8 & Multi-Bar, Velocity Layers, Round-Robin, Hi-Hat Choke
-- `js/midi-groove.js` — MIDI Slicer (กรอง Ch.10 อัตโนมัติ, อ่าน Time Signature, Multi-Bar) และสูตร EZ-Groove
+- `js/midi-groove.js` — MIDI Slicer (กรอง Ch.10 อัตโนมัติ, อ่าน Time Signature, Multi-Bar) และสูตร Groove
 - `js/drummer-style.js` — สร้างร่องกลอง, Ghost Note และลูกส่ง Fill ตามสไตล์ (Pop / Funk / Rock / Lukthung)
 - `js/pedal-control.js` — รองรับสวิตช์เท้า Bluetooth HID และ Web MIDI พร้อมโหมด Learn
 - `js/ui-modal.js` — Custom Modal & Toast แทน `prompt()`/`alert()` เพื่อความเสถียรบน iPadOS PWA
 - `js/main.js` — ตัวควบคุมหลัก, Setlist, Auto-Fill Map, Mixer และ WakeLock
+
+## Automated Unit Tests
+
+รันเทสต์ลอจิกหลัก (velocity formula, Groove humanizer, MIDI slicer) ด้วย Node เวอร์ชัน 18+ โดยใช้ test runner ในตัว ไม่ต้องติดตั้ง dependency เพิ่ม:
+
+```powershell
+npm test
+# หรือไม่มี npm
+node --test
+```
+
+เทสต์อยู่ในโฟลเดอร์ `test/` ครอบคลุม:
+- `velocity-presets.test.mjs` — clamping, lane alias, step→grid mapping ทุกมิเตอร์ (4/4, 3/4, 2/4, 5/4, 6/8), preset velocity resolution, auto-balance trims, ความครบถ้วนของ built-in presets
+- `midi-groove.test.mjs` — การแบ่งหมวด section จากชื่อไฟล์ drum library, velocity/micro-timing humanizer (ใช้ RNG แบบ deterministic), การ parse/สไลซ์ไฟล์ MIDI (time signature, tempo, Ch.10 filter, dedup, quantize, preserve-feel offset)
 
 ## วิธีรันทดสอบในเครื่อง (Local Server)
 เนื่องจากใช้ ES Modules และ Service Worker ต้องเปิดผ่าน HTTP Server (ห้ามดับเบิลคลิก `index.html` ตรง ๆ):

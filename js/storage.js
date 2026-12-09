@@ -26,18 +26,18 @@ export const GM_DRUM_LANES = [
   { id: 'gong',       note: 52, name: 'Gong ฆ้อง (52)' }
 ];
 
-// GM->lane map used by the EZ importer and playback. EZdrummer grooves encode hi-hat
-// on notes 60-65 (its own scheme), so those MUST resolve to hi-hat here or every imported
-// groove's hats turn into congas/bongos. Conga/Bongo/Tamb/Shaker are added to specific
-// Latin/World grooves via the percussion overlay in build-ez-bank, not by stealing the
-// EZ hi-hat notes.
+// GM->lane map used by the importer and playback. Extended grooves encode hi-hat
+// on notes 60-65 (their own scheme), so those MUST resolve to hi-hat here or every
+// imported groove's hats turn into congas/bongos. Conga/Bongo/Tamb/Shaker are added
+// to specific Latin/World grooves via the percussion overlay in build-bank, not by
+// stealing the hi-hat notes.
 export const GM_NOTE_TO_LANE = {
   // Kick
   35: 'kick', 36: 'kick',
   // Snare + rim/clap
   38: 'snare', 40: 'snare',
   37: 'rim', 39: 'rim',
-  // Hi-Hat: GM 42/44/46 (canonical) AND EZ hi-hat articulation 60-65
+  // Hi-Hat: GM 42/44/46 (canonical) AND hi-hat articulation 60-65
   42: 'hhc', 44: 'hhc', 46: 'hho',
   60: 'hho', 61: 'hhc', 62: 'hhc', 63: 'hhc', 64: 'hhc', 65: 'hhc',
   // Toms (GM 41-50)
@@ -46,8 +46,7 @@ export const GM_NOTE_TO_LANE = {
   49: 'crash', 52: 'crash', 55: 'crash', 57: 'crash', 58: 'crash',
   51: 'ride', 53: 'ride', 59: 'ride',
   // Dedicated percussion lanes (real samples from SoulCiety)
-  56: 'cowbell', 54: 'tambourine',
-  60: 'hho'
+  56: 'cowbell', 54: 'tambourine'
 };
 
 // Strict General MIDI Drum Map (GM 35..82) — preserves Congas, Bongos, Timbales,
@@ -75,7 +74,8 @@ export const STANDARD_GM_DRUM_MAP = {
   65: 'congas', 66: 'congas', // Timbale -> fold onto congas
   70: 'shaker',                  // Maracas / Shaker
   75: 'shaker',                 // Claves -> fold onto shaker
-  80: 'tambourine'              // Triangle
+  80: 'ching',                  // Mute Triangle -> ฉิ่ง (Ching)
+  81: 'ching'                   // Open Triangle -> ฉิ่ง (Ching)
 };
 
 export const SECTION_KEYS = [
@@ -130,6 +130,19 @@ export function createDefaultEq4() {
   ];
 }
 
+export const CUT_SLOPE_STAGES = {
+  12: [{ q: 0.7071, mult: 1.0 }],
+  18: [{ q: 0.7071, mult: 1.0 }, { q: 0.50, mult: 0.72 }],
+  24: [{ q: 0.5412, mult: 1.0 }, { q: 1.3065, mult: 1.0 }],
+  36: [{ q: 0.5176, mult: 1.0 }, { q: 0.7071, mult: 1.0 }, { q: 1.9319, mult: 1.0 }],
+  48: [{ q: 0.5098, mult: 1.0 }, { q: 0.6013, mult: 1.0 }, { q: 0.9000, mult: 1.0 }, { q: 2.5629, mult: 1.0 }]
+};
+
+export function normalizeCutSlope(val) {
+  const n = Number(val);
+  return CUT_SLOPE_STAGES[n] ? n : 12;
+}
+
 export function ensureChannelEq(ch) {
   if (!ch || typeof ch !== 'object') return ch;
   if (!Array.isArray(ch.eq) || ch.eq.length !== 4) {
@@ -149,6 +162,12 @@ export function ensureChannelEq(ch) {
     }));
   }
   if (typeof ch.eqBypass !== 'boolean') ch.eqBypass = false;
+  if (typeof ch.hpfEnabled !== 'boolean') ch.hpfEnabled = false;
+  if (!Number.isFinite(Number(ch.hpfFreq))) ch.hpfFreq = 80;
+  ch.hpfSlope = normalizeCutSlope(ch.hpfSlope);
+  if (typeof ch.lpfEnabled !== 'boolean') ch.lpfEnabled = false;
+  if (!Number.isFinite(Number(ch.lpfFreq))) ch.lpfFreq = 18000;
+  ch.lpfSlope = normalizeCutSlope(ch.lpfSlope);
   return ch;
 }
 
@@ -190,6 +209,7 @@ export function ensureRhythmSections(r) {
   if (typeof r.swing !== 'number') r.swing = 50;
   if (typeof r.pocketMs !== 'number') r.pocketMs = 6;
   if (typeof r.humanizeMs !== 'number') r.humanizeMs = 0;
+  if (!r.laneVolumeTrim || typeof r.laneVolumeTrim !== 'object') r.laneVolumeTrim = {};
   if (!r.mixer || typeof r.mixer !== 'object') r.mixer = {};
   GM_DRUM_LANES.forEach((lane) => {
     if (!r.mixer[lane.id]) {
@@ -248,6 +268,176 @@ export function createDefaultMixerPreset(id, name, baseRhythm = null) {
     sampleMeta,
     laneKitOverride
   };
+}
+
+export function createFactoryMixerPresets() {
+  const buildPreset = (id, name, { fxReverb, masterEq, lanes = {} } = {}) => {
+    const p = createDefaultMixerPreset(id, name, null);
+    p.builtin = true;
+    p.fxReverb = {
+      returnVol: fxReverb?.returnVol ?? 0.35,
+      decaySec: fxReverb?.decaySec ?? 1.6,
+      muted: Boolean(fxReverb?.muted)
+    };
+    p.masterEq = ensureChannelEq({
+      eqBypass: false,
+      hpfEnabled: Boolean(masterEq?.hpfEnabled),
+      hpfFreq: masterEq?.hpfFreq ?? 35,
+      eq: masterEq?.eq || createDefaultEq4()
+    });
+
+    Object.entries(lanes).forEach(([laneId, cfg]) => {
+      const target = p.mixer[laneId];
+      if (!target || !cfg) return;
+      if (typeof cfg.gain === 'number') target.gain = cfg.gain;
+      if (typeof cfg.pan === 'number') target.pan = cfg.pan;
+      if (typeof cfg.reverbSend === 'number') target.reverbSend = cfg.reverbSend;
+      if (typeof cfg.hpfEnabled === 'boolean') target.hpfEnabled = cfg.hpfEnabled;
+      if (typeof cfg.hpfFreq === 'number') target.hpfFreq = cfg.hpfFreq;
+      if (Array.isArray(cfg.eq)) {
+        cfg.eq.forEach((b, idx) => {
+          if (target.eq[idx] && b) Object.assign(target.eq[idx], b);
+        });
+      }
+    });
+    return p;
+  };
+
+  const hatCymIds = ['hhc', 'hho', 'crash', 'ride'];
+  const tomIds = ['tom1', 'tom2', 'tom3'];
+  const percIds = ['cowbell', 'tambourine', 'congas', 'conga_hi_m', 'conga_lo', 'conga_lo_m', 'bongos', 'bongo_hi_m', 'bongo_lo', 'bongo_lo_m', 'shaker'];
+  const thaiIds = ['ching', 'chub', 'chab', 'gong'];
+  const applyGroup = (obj, ids, cfg) => {
+    ids.forEach((id) => { obj[id] = { ...(obj[id] || {}), ...cfg }; });
+  };
+
+  // 1. Studio Default (Flat Reference)
+  const pDefault = buildPreset('mp_default', 'Studio Default', {
+    fxReverb: { returnVol: 0.35, decaySec: 1.6, muted: false }
+  });
+
+  // 2. Live Band / PA Stage
+  const liveLanes = {
+    kick:  { gain: 1.12, reverbSend: 0.03, hpfEnabled: true, hpfFreq: 30, eq: [{ freq: 65, gain: 3.5 }, { freq: 360, gain: -3.5 }, { freq: 3200, gain: 2.5 }, { gain: 0 }] },
+    snare: { gain: 1.08, reverbSend: 0.32, hpfEnabled: true, hpfFreq: 90, eq: [{ freq: 180, gain: 1.5 }, { freq: 450, gain: -2.0 }, { freq: 2800, gain: 3.5 }, { freq: 9000, gain: 2.0 }] },
+    rim:   { gain: 1.05, reverbSend: 0.35, hpfEnabled: true, hpfFreq: 120, eq: [{ gain: 0 }, { gain: 0 }, { freq: 3000, gain: 3.0 }, { freq: 9000, gain: 1.5 }] },
+    tom1:  { pan: -0.35, reverbSend: 0.28, hpfEnabled: true, hpfFreq: 75, eq: [{ freq: 120, gain: 2.0 }, { freq: 420, gain: -3.0 }, { freq: 3200, gain: 2.0 }, { gain: 0 }] },
+    tom2:  { pan: 0.05,  reverbSend: 0.28, hpfEnabled: true, hpfFreq: 65, eq: [{ freq: 100, gain: 2.0 }, { freq: 380, gain: -3.0 }, { freq: 3000, gain: 2.0 }, { gain: 0 }] },
+    tom3:  { pan: 0.40,  reverbSend: 0.25, hpfEnabled: true, hpfFreq: 50, eq: [{ freq: 80, gain: 2.5 }, { freq: 340, gain: -3.0 }, { freq: 2800, gain: 1.5 }, { gain: 0 }] }
+  };
+  applyGroup(liveLanes, hatCymIds, { hpfEnabled: true, hpfFreq: 180, reverbSend: 0.22, eq: [{ gain: -2.0 }, { gain: 0 }, { gain: 0 }, { freq: 10000, gain: 2.0 }] });
+  const pLive = buildPreset('mp_live_pa', 'Live Band / PA Stage', {
+    fxReverb: { returnVol: 0.28, decaySec: 1.4, muted: false },
+    masterEq: { hpfEnabled: true, hpfFreq: 35, eq: [{ freq: 70, gain: 1.5, type: 'lowshelf', q: 0.7, enabled: true }, { freq: 350, gain: -1.5, type: 'peaking', q: 1.4, enabled: true }, { freq: 2800, gain: 1.0, type: 'peaking', q: 1.4, enabled: true }, { freq: 10000, gain: 1.5, type: 'highshelf', q: 0.7, enabled: true }] },
+    lanes: liveLanes
+  });
+
+  // 3. Acoustic Cafe / Unplugged
+  const cafeLanes = {
+    kick:  { gain: 0.86, reverbSend: 0.08, hpfEnabled: true, hpfFreq: 35, eq: [{ freq: 80, gain: 2.0 }, { freq: 380, gain: -2.0 }, { freq: 2500, gain: -1.0 }, { gain: -1.5 }] },
+    snare: { gain: 0.90, reverbSend: 0.22, hpfEnabled: true, hpfFreq: 100, eq: [{ freq: 180, gain: 1.0 }, { gain: 0 }, { freq: 2400, gain: 1.0 }, { freq: 8000, gain: -1.5 }] },
+    rim:   { gain: 0.95, reverbSend: 0.28, hpfEnabled: true, hpfFreq: 130 }
+  };
+  applyGroup(cafeLanes, hatCymIds, { gain: 0.85, hpfEnabled: true, hpfFreq: 180, reverbSend: 0.18, eq: [{ gain: 0 }, { gain: 0 }, { gain: -1.0 }, { freq: 8000, gain: -2.5 }] });
+  const pCafe = buildPreset('mp_acoustic_cafe', 'Acoustic Cafe / Unplugged', {
+    fxReverb: { returnVol: 0.22, decaySec: 1.1, muted: false },
+    masterEq: { hpfEnabled: true, hpfFreq: 35, eq: [{ freq: 85, gain: 1.5, type: 'lowshelf', q: 0.7, enabled: true }, { freq: 400, gain: -1.0, type: 'peaking', q: 1.4, enabled: true }, { freq: 2500, gain: -0.5, type: 'peaking', q: 1.4, enabled: true }, { freq: 9000, gain: -1.0, type: 'highshelf', q: 0.7, enabled: true }] },
+    lanes: cafeLanes
+  });
+
+  // 4. Lukthung / Mor Lam Stage
+  const lukLanes = {
+    kick:  { gain: 1.16, reverbSend: 0.04, hpfEnabled: true, hpfFreq: 30, eq: [{ freq: 60, gain: 4.5 }, { freq: 340, gain: -3.0 }, { freq: 3200, gain: 3.0 }, { gain: 0 }] },
+    snare: { gain: 1.10, reverbSend: 0.36, hpfEnabled: true, hpfFreq: 95, eq: [{ freq: 180, gain: 1.5 }, { freq: 450, gain: -2.0 }, { freq: 3000, gain: 3.5 }, { freq: 9500, gain: 2.5 }] },
+    rim:   { gain: 1.10, reverbSend: 0.38, hpfEnabled: true, hpfFreq: 120, eq: [{ gain: 0 }, { gain: 0 }, { freq: 3200, gain: 3.5 }, { freq: 9000, gain: 2.0 }] }
+  };
+  applyGroup(lukLanes, [...percIds, ...thaiIds], { gain: 1.12, hpfEnabled: true, hpfFreq: 120, reverbSend: 0.32, eq: [{ gain: 0 }, { gain: 0 }, { freq: 3600, gain: 2.5 }, { freq: 9000, gain: 2.0 }] });
+  applyGroup(lukLanes, hatCymIds, { hpfEnabled: true, hpfFreq: 180, reverbSend: 0.25 });
+  const pLukthung = buildPreset('mp_lukthung', 'Lukthung / Mor Lam Stage', {
+    fxReverb: { returnVol: 0.38, decaySec: 1.9, muted: false },
+    masterEq: { hpfEnabled: true, hpfFreq: 35, eq: [{ freq: 65, gain: 2.5, type: 'lowshelf', q: 0.7, enabled: true }, { freq: 350, gain: -1.5, type: 'peaking', q: 1.4, enabled: true }, { freq: 3000, gain: 2.0, type: 'peaking', q: 1.4, enabled: true }, { freq: 10000, gain: 2.0, type: 'highshelf', q: 0.7, enabled: true }] },
+    lanes: lukLanes
+  });
+
+  // 5. Rock / Metal Punch
+  const rockLanes = {
+    kick:  { gain: 1.18, reverbSend: 0.04, hpfEnabled: true, hpfFreq: 30, eq: [{ freq: 60, gain: 4.0 }, { freq: 380, gain: -4.5 }, { freq: 3800, gain: 4.5 }, { freq: 8000, gain: 1.0 }] },
+    snare: { gain: 1.14, reverbSend: 0.38, hpfEnabled: true, hpfFreq: 85, eq: [{ freq: 180, gain: 2.5 }, { freq: 450, gain: -2.5 }, { freq: 2800, gain: 4.5 }, { freq: 9000, gain: 3.0 }] },
+    tom1:  { gain: 1.08, pan: -0.45, reverbSend: 0.35, hpfEnabled: true, hpfFreq: 70, eq: [{ freq: 110, gain: 3.0 }, { freq: 400, gain: -3.5 }, { freq: 3500, gain: 3.0 }, { gain: 0 }] },
+    tom2:  { gain: 1.08, pan: 0.05,  reverbSend: 0.35, hpfEnabled: true, hpfFreq: 60, eq: [{ freq: 95, gain: 3.0 }, { freq: 380, gain: -3.5 }, { freq: 3200, gain: 2.5 }, { gain: 0 }] },
+    tom3:  { gain: 1.10, pan: 0.45,  reverbSend: 0.32, hpfEnabled: true, hpfFreq: 45, eq: [{ freq: 75, gain: 3.5 }, { freq: 340, gain: -3.5 }, { freq: 3000, gain: 2.5 }, { gain: 0 }] },
+    crash: { gain: 1.05, pan: -0.35, hpfEnabled: true, hpfFreq: 200, reverbSend: 0.35, eq: [{ gain: -2.5 }, { gain: 0 }, { gain: 0 }, { freq: 10000, gain: 3.0 }] },
+    ride:  { gain: 1.02, pan: 0.35,  hpfEnabled: true, hpfFreq: 200, reverbSend: 0.30, eq: [{ gain: -2.0 }, { gain: 0 }, { gain: 0 }, { freq: 10000, gain: 2.5 }] }
+  };
+  const pRock = buildPreset('mp_rock_punch', 'Rock / Metal Punch', {
+    fxReverb: { returnVol: 0.40, decaySec: 2.1, muted: false },
+    masterEq: { hpfEnabled: true, hpfFreq: 30, eq: [{ freq: 65, gain: 2.0, type: 'lowshelf', q: 0.7, enabled: true }, { freq: 380, gain: -2.0, type: 'peaking', q: 1.4, enabled: true }, { freq: 3200, gain: 2.0, type: 'peaking', q: 1.4, enabled: true }, { freq: 10000, gain: 2.0, type: 'highshelf', q: 0.7, enabled: true }] },
+    lanes: rockLanes
+  });
+
+  // 6. Jazz / Lounge / Swing
+  const jazzLanes = {
+    kick:  { gain: 0.78, reverbSend: 0.12, hpfEnabled: true, hpfFreq: 40, eq: [{ freq: 85, gain: 1.5 }, { freq: 350, gain: -1.5 }, { gain: -1.0 }, { gain: 0 }] },
+    snare: { gain: 0.92, reverbSend: 0.30, hpfEnabled: true, hpfFreq: 100, eq: [{ gain: 0 }, { gain: 0 }, { freq: 3500, gain: 2.0 }, { freq: 10000, gain: 2.0 }] },
+    ride:  { gain: 1.14, pan: 0.25, hpfEnabled: true, hpfFreq: 180, reverbSend: 0.32, eq: [{ gain: -2.0 }, { gain: 0 }, { freq: 3200, gain: 1.5 }, { freq: 10500, gain: 3.0 }] },
+    hho:   { gain: 1.06, pan: -0.25, hpfEnabled: true, hpfFreq: 180, reverbSend: 0.28, eq: [{ gain: -2.0 }, { gain: 0 }, { gain: 0 }, { freq: 10000, gain: 2.5 }] }
+  };
+  const pJazz = buildPreset('mp_jazz_lounge', 'Jazz / Lounge / Swing', {
+    fxReverb: { returnVol: 0.30, decaySec: 1.5, muted: false },
+    lanes: jazzLanes
+  });
+
+  // 7. Funk / Soul Tight Dry
+  const funkLanes = {
+    kick:  { gain: 1.10, reverbSend: 0.0, hpfEnabled: true, hpfFreq: 35, eq: [{ freq: 70, gain: 3.0 }, { freq: 350, gain: -3.5 }, { freq: 3000, gain: 2.5 }, { gain: 0 }] },
+    snare: { gain: 1.12, reverbSend: 0.14, hpfEnabled: true, hpfFreq: 105, eq: [{ freq: 180, gain: 1.5 }, { freq: 450, gain: -2.5 }, { freq: 3000, gain: 4.0 }, { freq: 9000, gain: 2.0 }] },
+    hhc:   { gain: 1.04, reverbSend: 0.06, hpfEnabled: true, hpfFreq: 200, eq: [{ gain: -2.5 }, { gain: 0 }, { gain: 0 }, { freq: 9500, gain: 2.5 }] }
+  };
+  applyGroup(funkLanes, percIds, { gain: 1.05, reverbSend: 0.10, hpfEnabled: true, hpfFreq: 130 });
+  const pFunk = buildPreset('mp_funk_dry', 'Funk / Soul Tight Dry', {
+    fxReverb: { returnVol: 0.12, decaySec: 0.8, muted: false },
+    lanes: funkLanes
+  });
+
+  // 8. Ballad / Big Hall
+  const balladLanes = {
+    kick:  { gain: 1.04, reverbSend: 0.10, hpfEnabled: true, hpfFreq: 30, eq: [{ freq: 65, gain: 3.0 }, { freq: 350, gain: -2.0 }, { gain: 0 }, { gain: 0 }] },
+    snare: { gain: 1.04, reverbSend: 0.55, hpfEnabled: true, hpfFreq: 90, eq: [{ freq: 180, gain: 2.0 }, { gain: 0 }, { freq: 2600, gain: 2.0 }, { freq: 10000, gain: 2.5 }] },
+    rim:   { gain: 1.08, reverbSend: 0.55, hpfEnabled: true, hpfFreq: 120, eq: [{ gain: 0 }, { gain: 0 }, { freq: 2800, gain: 2.0 }, { freq: 9500, gain: 2.0 }] }
+  };
+  applyGroup(balladLanes, tomIds, { reverbSend: 0.48 });
+  applyGroup(balladLanes, hatCymIds, { hpfEnabled: true, hpfFreq: 160, reverbSend: 0.40, eq: [{ gain: -2.0 }, { gain: 0 }, { gain: 0 }, { freq: 11000, gain: 3.0 }] });
+  const pBallad = buildPreset('mp_ballad_hall', 'Ballad / Big Hall', {
+    fxReverb: { returnVol: 0.52, decaySec: 2.8, muted: false },
+    lanes: balladLanes
+  });
+
+  // 9. Club / EDM / Dance Sub
+  const edmLanes = {
+    kick:  { gain: 1.20, reverbSend: 0.0, hpfEnabled: false, hpfFreq: 25, eq: [{ freq: 55, gain: 5.5 }, { freq: 320, gain: -3.5 }, { freq: 3500, gain: 2.5 }, { gain: 0 }] },
+    snare: { gain: 1.08, reverbSend: 0.26, hpfEnabled: true, hpfFreq: 110, eq: [{ gain: 0 }, { gain: -2.0 }, { freq: 3200, gain: 3.5 }, { freq: 10000, gain: 3.0 }] }
+  };
+  applyGroup(edmLanes, hatCymIds, { hpfEnabled: true, hpfFreq: 220, reverbSend: 0.18, eq: [{ gain: -3.0 }, { gain: 0 }, { gain: 0 }, { freq: 10500, gain: 3.5 }] });
+  const pEdm = buildPreset('mp_club_edm', 'Club / EDM / Dance Sub', {
+    fxReverb: { returnVol: 0.24, decaySec: 1.2, muted: false },
+    masterEq: { hpfEnabled: false, hpfFreq: 25, eq: [{ freq: 55, gain: 3.0, type: 'lowshelf', q: 0.7, enabled: true }, { freq: 340, gain: -2.0, type: 'peaking', q: 1.4, enabled: true }, { freq: 3000, gain: 1.5, type: 'peaking', q: 1.4, enabled: true }, { freq: 10000, gain: 2.5, type: 'highshelf', q: 0.7, enabled: true }] },
+    lanes: edmLanes
+  });
+
+  // 10. Outdoor PA / Anti-Mud
+  const outLanes = {
+    kick:  { gain: 1.08, reverbSend: 0.0, hpfEnabled: true, hpfFreq: 40, eq: [{ freq: 70, gain: 2.0 }, { freq: 340, gain: -4.5 }, { freq: 3400, gain: 3.5 }, { gain: 0 }] },
+    snare: { gain: 1.08, reverbSend: 0.20, hpfEnabled: true, hpfFreq: 115, eq: [{ gain: -1.5 }, { freq: 420, gain: -3.5 }, { freq: 3000, gain: 4.0 }, { freq: 9000, gain: 2.0 }] }
+  };
+  applyGroup(outLanes, tomIds, { hpfEnabled: true, hpfFreq: 85, reverbSend: 0.16, eq: [{ gain: 0 }, { freq: 380, gain: -4.0 }, { freq: 3000, gain: 2.5 }, { gain: 0 }] });
+  applyGroup(outLanes, [...hatCymIds, ...percIds, ...thaiIds], { hpfEnabled: true, hpfFreq: 190, reverbSend: 0.14 });
+  const pOutdoor = buildPreset('mp_outdoor_antimud', 'Outdoor PA / Anti-Mud', {
+    fxReverb: { returnVol: 0.20, decaySec: 1.1, muted: false },
+    masterEq: { hpfEnabled: true, hpfFreq: 40, eq: [{ freq: 75, gain: 0, type: 'lowshelf', q: 0.7, enabled: true }, { freq: 350, gain: -3.0, type: 'peaking', q: 1.5, enabled: true }, { freq: 3000, gain: 2.5, type: 'peaking', q: 1.4, enabled: true }, { freq: 9500, gain: 1.5, type: 'highshelf', q: 0.7, enabled: true }] },
+    lanes: outLanes
+  });
+
+  return [pDefault, pLive, pCafe, pLukthung, pRock, pJazz, pFunk, pBallad, pEdm, pOutdoor];
 }
 
 export function createDefaultRhythm(id, name, bpm = 120, defaultBeats = 4) {

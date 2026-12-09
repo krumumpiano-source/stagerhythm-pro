@@ -2913,7 +2913,7 @@ export const RHYTHM_BANK = [
   "category": "pop",
   "styleId": "pop",
   "bpm": 92,
-  "swing": 58,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -9164,7 +9164,7 @@ export const RHYTHM_BANK = [
   "category": "ballad",
   "styleId": "shuffle",
   "bpm": 62,
-  "swing": 62,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -15203,7 +15203,7 @@ export const RHYTHM_BANK = [
   "category": "rock",
   "styleId": "shuffle",
   "bpm": 65,
-  "swing": 62,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -19082,7 +19082,7 @@ export const RHYTHM_BANK = [
   "category": "funksoul",
   "styleId": "soul",
   "bpm": 102,
-  "swing": 55,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -22067,7 +22067,7 @@ export const RHYTHM_BANK = [
   "category": "funksoul",
   "styleId": "funk",
   "bpm": 109,
-  "swing": 56,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -25559,7 +25559,7 @@ export const RHYTHM_BANK = [
   "category": "ballroom",
   "styleId": "shuffle",
   "bpm": 98,
-  "swing": 66,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -28819,7 +28819,7 @@ export const RHYTHM_BANK = [
   "category": "country",
   "styleId": "country",
   "bpm": 126,
-  "swing": 58,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -41263,7 +41263,7 @@ export const RHYTHM_BANK = [
   "category": "ballad",
   "styleId": "ballad",
   "bpm": 80,
-  "swing": 55,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -46863,7 +46863,7 @@ export const RHYTHM_BANK = [
   "category": "ballroom",
   "styleId": "jazz",
   "bpm": 87,
-  "swing": 60,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -52316,7 +52316,7 @@ export const RHYTHM_BANK = [
   "category": "pop",
   "styleId": "pop",
   "bpm": 104,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -58520,7 +58520,7 @@ export const RHYTHM_BANK = [
   "category": "rock",
   "styleId": "rock",
   "bpm": 120,
-  "swing": 54,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -61480,7 +61480,7 @@ export const RHYTHM_BANK = [
   "category": "rock",
   "styleId": "rock",
   "bpm": 130,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -73794,7 +73794,7 @@ export const RHYTHM_BANK = [
   "category": "funksoul",
   "styleId": "soul",
   "bpm": 128,
-  "swing": 55,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -77445,7 +77445,7 @@ export const RHYTHM_BANK = [
   "category": "funksoul",
   "styleId": "soul",
   "bpm": 70,
-  "swing": 56,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -80603,7 +80603,7 @@ export const RHYTHM_BANK = [
   "category": "funksoul",
   "styleId": "funk",
   "bpm": 98,
-  "swing": 58,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -84541,7 +84541,7 @@ export const RHYTHM_BANK = [
   "category": "dance",
   "styleId": "hiphop",
   "bpm": 86,
-  "swing": 56,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -98691,7 +98691,7 @@ export const RHYTHM_BANK = [
   "category": "latin",
   "styleId": "salsa",
   "bpm": 97,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -102767,7 +102767,7 @@ export const RHYTHM_BANK = [
   "category": "world",
   "styleId": "ska",
   "bpm": 120,
-  "swing": 55,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -105593,7 +105593,7 @@ export const RHYTHM_BANK = [
   "category": "world",
   "styleId": "reggae",
   "bpm": 140,
-  "swing": 56,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -111835,7 +111835,7 @@ export const RHYTHM_BANK = [
   "category": "latindance",
   "styleId": "reggaeton",
   "bpm": 110,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -115276,7 +115276,7 @@ export const RHYTHM_BANK = [
   "category": "country",
   "styleId": "country",
   "bpm": 136,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -119696,7 +119696,7 @@ export const RHYTHM_BANK = [
   "category": "ballroom",
   "styleId": "jazz",
   "bpm": 120,
-  "swing": 62,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -122697,7 +122697,7 @@ export const RHYTHM_BANK = [
   "category": "rock",
   "styleId": "rock",
   "bpm": 130,
-  "swing": 62,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -135692,7 +135692,7 @@ export const RHYTHM_BANK = [
   "category": "ballroom",
   "styleId": "shuffle",
   "bpm": 106,
-  "swing": 54,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -138343,7 +138343,7 @@ export const RHYTHM_BANK = [
   "category": "rock",
   "styleId": "punk",
   "bpm": 156,
-  "swing": 58,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -147535,7 +147535,7 @@ export const RHYTHM_BANK = [
   "category": "funksoul",
   "styleId": "funk",
   "bpm": 89,
-  "swing": 60,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -150804,7 +150804,7 @@ export const RHYTHM_BANK = [
   "category": "funksoul",
   "styleId": "soul",
   "bpm": 65,
-  "swing": 54,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -154708,7 +154708,7 @@ export const RHYTHM_BANK = [
   "category": "dance",
   "styleId": "hiphop",
   "bpm": 92,
-  "swing": 58,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -157942,7 +157942,7 @@ export const RHYTHM_BANK = [
   "category": "dance",
   "styleId": "hiphop",
   "bpm": 65,
-  "swing": 55,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -161240,7 +161240,7 @@ export const RHYTHM_BANK = [
   "category": "latin",
   "styleId": "salsa",
   "bpm": 138,
-  "swing": 54,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -164620,7 +164620,7 @@ export const RHYTHM_BANK = [
   "category": "latindance",
   "styleId": "reggaeton",
   "bpm": 80,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -168608,7 +168608,7 @@ export const RHYTHM_BANK = [
   "category": "country",
   "styleId": "country",
   "bpm": 120,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -173992,7 +173992,7 @@ export const RHYTHM_BANK = [
   "category": "ballroom",
   "styleId": "rock",
   "bpm": 140,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -177169,7 +177169,7 @@ export const RHYTHM_BANK = [
   "category": "world",
   "styleId": "reggae",
   "bpm": 88,
-  "swing": 55,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -190008,7 +190008,7 @@ export const RHYTHM_BANK = [
   "category": "movie",
   "styleId": "jazz",
   "bpm": 132,
-  "swing": 66,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {
@@ -195545,7 +195545,7 @@ export const RHYTHM_BANK = [
   "category": "thai",
   "styleId": "ramwong",
   "bpm": 136,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 3,
   "humanizeMs": 0,
   "mixer": {
@@ -198349,7 +198349,7 @@ export const RHYTHM_BANK = [
   "category": "thai",
   "styleId": "samcha_e",
   "bpm": 158,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 3,
   "humanizeMs": 0,
   "mixer": {
@@ -202284,7 +202284,7 @@ export const RHYTHM_BANK = [
   "category": "thai",
   "styleId": "samcha",
   "bpm": 126,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 4,
   "humanizeMs": 0,
   "mixer": {
@@ -206104,7 +206104,7 @@ export const RHYTHM_BANK = [
   "category": "thai",
   "styleId": "lukthung",
   "bpm": 134,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 4,
   "humanizeMs": 0,
   "mixer": {
@@ -210105,7 +210105,7 @@ export const RHYTHM_BANK = [
   "category": "thai",
   "styleId": "mayong",
   "bpm": 108,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 3,
   "humanizeMs": 0,
   "mixer": {
@@ -212636,7 +212636,7 @@ export const RHYTHM_BANK = [
   "category": "thai",
   "styleId": "bolero",
   "bpm": 86,
-  "swing": 52,
+  "swing": 50,
   "pocketMs": 5,
   "humanizeMs": 0,
   "mixer": {
@@ -230713,7 +230713,7 @@ export const RHYTHM_BANK = [
   "category": "ballroom",
   "styleId": "foxtrot",
   "bpm": 116,
-  "swing": 60,
+  "swing": 50,
   "pocketMs": 4,
   "humanizeMs": 0,
   "mixer": {
@@ -233383,7 +233383,7 @@ export const RHYTHM_BANK = [
   "category": "ballad",
   "styleId": "brush",
   "bpm": 68,
-  "swing": 62,
+  "swing": 50,
   "pocketMs": 6,
   "humanizeMs": 0,
   "mixer": {

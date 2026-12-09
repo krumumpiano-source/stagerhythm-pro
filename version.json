@@ -1,74 +1,22 @@
 {
   "name": "StageRhythm Pro",
-  "version": "1.0.5",
-  "releaseDate": "2026-12-08",
-  "summary": "เพิ่มความมนุษย์ให้จังหวะกลอง: tempo หายใจแบบธรรมชาติ, fill crescendo เข้าหาจุดลง, swing เบา-หนักแบบสองชั้น",
+  "version": "1.0.0",
+  "releaseDate": "2026-12-09",
+  "summary": "StageRhythm Pro — Live Arranger & Drum Machine สำหรับเล่นสดบน iPad แบบออฟไลน์ 100%",
   "changelog": [
     {
-      "version": "1.0.5",
-      "date": "2026-12-08",
-      "added": [
-        "เพิ่มความมนุษย์ให้เสียงกลอง: tempo หายใจแบบ Brownian drift ±1.5% (เร่งนิดตอนเข้า fill, ผ่อนกลับตอนลงหลัก, count-in คงที่)",
-        "fill / intro เล่น crescendo ค่อยๆ แรงขึ้นเข้าหา downbeat แทนการเล่นแบนเท่ากัน",
-        "swing แบบ long-short + strong-weak: ตัว off-beat ที่ swing จะเบาลง 9-16% เฉพาะ ride/hat/ฉาบ"
-      ],
-      "fixed": []
-    },
-    {
-      "version": "1.0.4",
-      "date": "2026-12-08",
-      "added": [
-        "เพิ่มโหมด GIG (ปุ่ม STAGE LOCK): จอ Now-Playing HUD ขนาดใหญ่แสดงท่อน/ห้อง/BPM อ่านได้ในเสี้ยววินาที",
-        "ขยาย LED จังหวะจาก 24px เป็น 40px และขยายปุ่ม MAIN A-D + FILL ให้เป็นโซนนิ้วโป้งชัดเจนตอนล็อกหน้าจอ",
-        "ซ่อนปุ่มและข้อมูลที่ไม่จำเป็นกลางเพลง (เวอร์ชัน, READY/LIVE, เลือกชุดกลอง, สูตร Velocity, คำใบ้กดค้างแก้ไข) เมื่อเปิด Stage Lock"
-      ],
-      "fixed": []
-    },
-    {
-      "version": "1.0.3",
-      "date": "2026-12-08",
-      "added": [
-        "เพิ่มเพอร์คัสชันครบชุดตาม SoulCiety Stage Console: Conga Hi/Lo (+ Mute), Bongo Hi/Lo (+ Mute), ฉิ่ง (Ching), ฉับ (Chub พร้อม choke ตัดเสียงฉิ่ง), ฉาบไทย (Chab) และ ฆ้อง (Gong) รวม 25 แชนเนลครบทุกชุดกลอง",
-        "รองรับในตารางแก้ไขแพทเทิร์น, มิกเซอร์, สูตร Velocity และระบบ Auto-Balance ครบทุกชิ้น"
-      ],
-      "fixed": []
-    },
-    {
-      "version": "1.0.2",
-      "date": "2026-12-08",
-      "added": [
-        "สไลเดอร์ POCKET ในหน้าแก้ไขแพทเทิร์นมีผลกับเสียง Snare/Rim backbeat สด ๆ ทันทีขณะเล่น"
-      ],
-      "fixed": [
-        "ปุ่ม Generate Fill สร้างแพทเทิร์น Intro/Ending/Fill ตรงตามท่อนที่เลือกและอัปเดตตัวเลือก Bars ให้ตรงกัน",
-        "ล้างเส้น Playhead สีขาวบนตารางทันทีเมื่อกด STOP, แสดงเฉพาะท่อนที่กำลังแก้ และลดภาระ DOM บน iPad",
-        "แก้การเปลี่ยน Meter / Bars และ Undo ระหว่างกำลังเล่นไม่ให้จังหวะหรือเลขห้องเพี้ยน",
-        "แจ้งเตือนเมื่อกด Apply Velocity Formula ขณะที่ Global Velocity Preset เปิดทับอยู่"
-      ]
-    },
-    {
-      "version": "1.0.1",
-      "date": "2026-12-08",
-      "added": [
-        "เพิ่มโหมดวนลูปฟังสด (Loop-Audition) ขณะแก้ไขท่อน Intro, Fill และ Ending ในหน้า Setup > แก้ไขแพทเทิร์น — เลือกท่อนแล้วกด START จะวนลูปท่อนนั้นทันทีโดยไม่เด้งกลับ Var A หรือหยุดเอง"
-      ],
-      "fixed": [
-        "แก้ปัญหาเลือก Intro/Fill/Ending ในหน้าแก้ไขแพทเทิร์นแล้วเสียงไม่เปลี่ยนตามท่อนที่เลือก",
-        "แก้ปุ่ม START ในหน้าแก้ไขแพทเทิร์นไม่ให้ไปเล่นเพลง MIDI ค้างแทนจังหวะที่กำลังแก้ และป้องกันเมนู Safari ตัดจังหวะตอนกดค้างบนแพด iPad"
-      ]
-    },
-    {
       "version": "1.0.0",
-      "date": "2026-12-08",
+      "date": "2026-12-09",
       "added": [
-        "ชุดเสียงกลอง 6 ชุดครบทั้ง 15 แชนเนล: Standard Kit, Acoustic Kit, Jazz Kit, Rock Kit, Soul Kit และ Electronic Kit",
-        "ระบบ Auto-Balance มิกเซอร์อัตโนมัติ (อ้างอิง Ballad / Soft Acoustic) พร้อมลดความดังฉาบ (Crash/Ride) อัตโนมัติในพรีเซ็ทที่ตีหนัก",
-        "ระบบแจ้งเตือนอัปเดตอัตโนมัติ (#updateNoticeBanner) พร้อมประวัติเวอร์ชันและปุ่มอัปเดตทันทีโดยไม่ขัดจังหวะขณะเล่นสด",
-        "รองรับการใช้งานเต็มจอแบบแอปบน iPad (PWA Offline 100%) พร้อมหน้าแนะนำบังคับติดตั้งลงหน้าจอโฮม"
+        "ชุดเสียงกลองครบทุกชุด (Acoustic, Rock, Jazz, Soul, Electronic, Percussion)",
+        "ระบบ Auto-Balance มิกเซอร์อัตโนมัติ + Velocity Formula Grid 16 ขั้น",
+        "MIDI Drum Sequencer (นำเข้า/ส่งออก .mid), Google Drive Sync และโหมดออฟไลน์ 100%",
+        "โหมด GIG (STAGE LOCK), Stage Console 2-Bay และแจ้งเตือนอัปเดตอัตโนมัติ"
       ],
       "fixed": [
-        "ปรับลูกส่ง (Fill 1–4) ของ Ska Beat, Reggae One Drop และ Swing Reggae ให้เข้ากับกรูฟต้นฉบับ",
-        "แก้ไขปุ่ม CUT ให้เป็นการ Cut 1 ห้องแบบไม่ลบโน้ต, แก้บัค Fader แนวตั้งในมิกเซอร์ และตรวจสอบความเสถียรทั้งระบบ"
+        "รีเซ็ตหมายเลขเวอร์ชันเริ่มต้นที่ 1.0.0 และรวมศูนย์เวอร์ชันทุกไฟล์ให้ตรงกัน",
+        "ถอดระบบ Compressor และ Analog Color ออกจาก Analog Bus (ลบการทำงานที่ซ่อนอยู่และไม่มีผล)",
+        "แก้การแมปเพอร์คัสชัน MIDI (Triangle → ฉิ่ง) และลบ key ซ้ำในตารางแมปเสียงกลอง"
       ]
     }
   ]

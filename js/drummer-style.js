@@ -1707,13 +1707,13 @@ export function generateStyleFill(
   return alignKitLayerBoundaries(scaled);
 }
 
-// ===== EZDRUMMER 3-INSPIRED "EDIT PLAY STYLE" (POWER HAND & PER-LANE AMOUNT) =====
+// ===== "EDIT PLAY STYLE" (POWER HAND & PER-LANE AMOUNT) =====
 
 const LEAD_HAND_LANES = ['hhc', 'hho', 'ride', 'cowbell', 'tambourine', 'congas', 'bongos', 'shaker'];
 
 /**
  * Moves the leading rhythm hand (Hi-Hat / Ride / Percussion) to targetLane,
- * just like EZdrummer 3's Power Hand drag-and-drop.
+ * just like a Power Hand drag-and-drop.
  */
 export function applyPowerHand(notes = [], targetLane = 'ride') {
   if (!LEAD_HAND_LANES.includes(targetLane)) return notes.map((n) => ({ ...n }));
@@ -1803,7 +1803,7 @@ function getStylePrioritySteps(laneGroup, styleId, beats) {
 }
 
 /**
- * EZdrummer 3-inspired Per-Lane Amount (+/-) controller.
+ * Per-Lane Amount (+/-) controller.
  * Adds or removes musically prioritized notes for 'kick', 'snare', or 'hat'
  * without breaking core downbeats/backbeats.
  */

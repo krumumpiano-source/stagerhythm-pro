@@ -1,0 +1,93 @@
+/* ============================================================================
+ * STAGE RHYTHM SUITE — Shared Design Tokens (Common UX Standard)
+ * ----------------------------------------------------------------------------
+ * นี่คือชุด "จุดกลาง" ของ UI/UX ที่ Rhythm Box และ SoulCiety Stage Console
+ * ต้องปฏิบัติตามเหมือนกัน — ต้นทาง: SoulCiety Matte Graphite + Studio Amber
+ *
+ * ทั้งสองแอพต้องใช้ค่าชุดนี้ตรงกัน (แก้จุดเดียวที่นี่ = ทั้งสองเห็นผล)
+ *
+ * วิธีใช้:
+ *   - ฝั่งที่ inline style (SoulCiety) : คัดลอกค่าเหล่านี้ลง `:root` ให้ตรงกัน
+ *   - ฝั่งที่ import CSS (Rhythm Box)  : import หรือคัดลอกให้ตรง
+ *
+ * ตรวจสอบ: อย่าลืมรักษา token --accent/--accent-hi และ --mode-accent เดียวกัน
+ * ========================================================================== */
+
+:root {
+  /* --- Matte Anodized Graphite & Hardware Surface Ramp --- */
+  --bg: #0c0d0e;            /* app background / deepest stage */
+  --chassis: #131416;       /* outer chassis / device body */
+  --panel: #181a1d;         /* primary panel surface */
+  --panel-alt: #1f2125;     /* alternate / raised panel */
+  --well: #090a0b;          /* recessed well / slot */
+  --control-top: #2c2f34;   /* button/control gradient top */
+  --control-bot: #22252a;   /* button/control gradient bottom */
+  --control-hover-top: #353940;
+  --control-hover-bot: #292d33;
+  --line: #26292e;          /* hairline divider */
+  --line-strong: #363a42;   /* strong outline */
+  --bezel: #060708;         /* display bezel edge */
+
+  /* --- Crisp Neutral Typography (WCAG AA on dark) --- */
+  --ink: #e8eaed;
+  --ink-sec: #b8bec7;
+  --ink-muted: #8d94a0;
+
+  /* --- Brand / Primary Accent (Studio Amber) --- */
+  /* --brand สงวนไว้เป็น identity ของค่ายเดียวกับ --accent */
+  --brand: #d98218;
+  --brand-hi: #f0a13a;
+  --accent: #d98218;
+  --accent-hi: #f0a13a;
+
+  /* --- Functional / Status LED Accents --- */
+  --go: #1e9e54;
+  --go-hi: #34c771;
+  --danger: #cc3333;
+  --danger-hi: #e85454;
+  --sky: #2578b5;
+
+  /* --- Stereo L / R (audio identity) --- */
+  --l-col: #569cd6;
+  --r-col: #e08a47;
+
+  /* --- Mode Accent (Overridden per pane/mode; base = amber) --- */
+  --mode-accent: #d98218;
+  --mode-accent-hi: #f0a13a;
+
+  /* --- Semantic Z-Index (มาตรฐานเดียว) ---
+   * ทั้งสองแอพใช้ชื่อชุดนี้เรียงลำดับดังนี้:
+   *  low   : --z-body(0)  --z-nav(10)  --z-stick(20)  --z-float(35)
+   *  mid   : --z-modal(70)  --z-dialog(72)  --z-picker(74)  --z-install(76)
+   *  high  : --z-toast(90)
+   * Mapping: Rhythm Box เดิม sticky→nav, drawer→float, modal→modal, toast→toast
+   * ขึ้นกับแอพ: ค่าตัวเลขเลเยอร์อาจปรับตามแอพ (เช่น modal 40 vs 70)
+   * แต่ ชื่อ + ลำดับของชั้น ต้องเป็นไปตามมาตรฐานนี้ทุกแอพ
+   */
+  --z-body: 0;
+  --z-nav: 10;              /* top nav / tabs */
+  --z-stick: 20;            /* sticky headers */
+  --z-float: 35;            /* floating panels / drawers */
+  --z-modal: 70;            /* modal backdrop+card */
+  --z-dialog: 72;           /* stacked confirm dialog above modal */
+  --z-picker: 74;           /* pickers (velocity grid / color) */
+  --z-install: 76;          /* PWA install prompt */
+  --z-toast: 90;            /* toast (top-most transient) */
+
+  /* --- Geometry & Type --- */
+  --radius: 4px;
+  --radius-sm: 3px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans Thai", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, Menlo, monospace;
+}
+
+/* ---------------------------------------------------------------------------
+ * เกณฑ์การตรวจ (Phase 0 checklist) — ทั้งสองแอพต้องมีค่า "เท่ากัน"
+ * ---------------------------------------------------------------------------
+ * [ ] --bg / --chassis / --panel / --panel-alt / --well / --bezel ตรงกัน
+ * [ ] --ink / --ink-sec / --ink-muted ตรงกัน
+ * [ ] --brand / --accent / --accent-hi / --mode-accent ตรงกัน
+ * [ ] --go / --danger / --sky / --l-col / --r-col ตรงกัน
+ * [ ] --radius / --radius-sm / --font-sans / --font-mono ตรงกัน
+ * [ ] ลำดับ z-index เป็นไปตามมาตรฐานข้างบน (ใช้ชื่อใหม่ทั้งสอง)
+ * ------------------------------------------------------------------------- */

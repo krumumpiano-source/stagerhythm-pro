@@ -228,18 +228,18 @@ export function parseFullMidiFile(arrayBuffer, fileName = 'Untitled.mid') {
     }
   }
 
-  // Auto Drum Map Profile Detection: EZdrummer 3 extended articulations vs Standard GM/XG/GS
-  let hasEzSignatureNotes = false;
+  // Auto Drum Map Profile Detection: drum library extended articulations vs Standard GM/XG/GS
+  let hasExtSignatureNotes = false;
   for (const ev of rawEvents) {
     if (ev.type === 'noteOn' && ev.ch === activeDrumChannel) {
       if ((ev.note >= 7 && ev.note <= 26) || (ev.note >= 94 && ev.note <= 127)) {
-        hasEzSignatureNotes = true;
+        hasExtSignatureNotes = true;
         break;
       }
     }
   }
-  const drumMapProfile = hasEzSignatureNotes ? 'ez3' : 'gm';
-  const activeDrumMap = hasEzSignatureNotes ? GM_NOTE_TO_LANE : STANDARD_GM_DRUM_MAP;
+  const drumMapProfile = hasExtSignatureNotes ? 'ext' : 'gm';
+  const activeDrumMap = hasExtSignatureNotes ? GM_NOTE_TO_LANE : STANDARD_GM_DRUM_MAP;
 
   // Map drum channel noteOn events using the auto-selected drum map and strip low-vel glitches
   const normalizedRawEvents = [];
@@ -570,7 +570,7 @@ export function buildProcessedDrumEvents(song, options = {}) {
   const stepsPerBarGrid = getStepsPerBar(gridBeats);
   const phaseStepOffset = gridBeats === 6 ? 0 : phaseOffsetBeats * 4;
   for (const hit of drumHits) {
-    const tickInBar = ((hit.tick % ticksPerBar) + ticksPerBar) % ticksPerBar;
+    const tickInBar = (((hit.tick - trimOffsetTicks) % ticksPerBar) + ticksPerBar) % ticksPerBar;
     const rawStep = Math.round((tickInBar / ticksPerBar) * stepsPerBarGrid) % stepsPerBarGrid;
     hit.gridStep = ((rawStep - phaseStepOffset) % stepsPerBarGrid + stepsPerBarGrid) % stepsPerBarGrid;
     hit.gridBeats = gridBeats;
@@ -869,11 +869,38 @@ export function buildProcessedDrumEvents(song, options = {}) {
   const effectiveDurationSec = Math.max(0.5, (song.durationSec || 0.5) - trimOffsetSec);
   const effectiveTotalBars = Math.max(1, (song.totalBars || 1) - leadInBars);
 
+  // Detect whether Bar 1 (after lead-in trim) is already a baked-in MIDI count-in
+  // (e.g. 2–8 hits of Hi-Hat / Rim / Stick / Cowbell / Perc with NO Kick/Snare/Crash/Toms,
+  // followed by real Kick/Snare groove in Bar 2–4).
+  const CORE_GROOVE_LANES = new Set(['kick', 'snare', 'crash', 'tom1', 'tom2', 'tom3']);
+  const bar1Hits = processedEvents.filter((e) => e.type === 'noteOn' && (e.tick - trimOffsetTicks) >= 0 && (e.tick - trimOffsetTicks) < ticksPerBar);
+  const bar2to4Hits = processedEvents.filter((e) => e.type === 'noteOn' && (e.tick - trimOffsetTicks) >= ticksPerBar && (e.tick - trimOffsetTicks) < ticksPerBar * 4);
+  const bar1HasCore = bar1Hits.some((e) => CORE_GROOVE_LANES.has(e.laneId));
+  const laterHasCore = bar2to4Hits.some((e) => e.laneId === 'kick' || e.laneId === 'snare');
+  const hasBakedCountInBar = bar1Hits.length >= 2 && bar1Hits.length <= 8 && !bar1HasCore && laterHasCore;
+
+  // Detect Double-Time-written MIDI songs (e.g., 60 BPM feel written at 120 BPM):
+  // In 4/4 at >= 110 BPM, if Snare/Rim backbeats land overwhelmingly on Beat 3 (gridStep 8)
+  // rather than Beats 2 & 4 (gridStep 4 & 12), the musical feel is Half-Time (½x).
+  let snareOnBeat3 = 0;
+  let snareOn2and4 = 0;
+  if (gridBeats === 4 && (song.initialBpm || 120) >= 110) {
+    for (const e of processedEvents) {
+      if (e.type !== 'noteOn' || (e.laneId !== 'snare' && e.laneId !== 'rim')) continue;
+      if ((e.vel || 0) < 48) continue;
+      if (e.gridStep === 8) snareOnBeat3++;
+      else if (e.gridStep === 4 || e.gridStep === 12) snareOn2and4++;
+    }
+  }
+  const detectedHalfTime = snareOnBeat3 >= 4 && snareOnBeat3 >= snareOn2and4 * 2.2;
+
   return {
     events: processedEvents,
     trimOffsetSec,
     trimOffsetTicks,
     leadInBars,
+    hasBakedCountInBar,
+    detectedHalfTime,
     effectiveDurationSec,
     effectiveTotalBars,
     report: {
@@ -885,6 +912,8 @@ export function buildProcessedDrumEvents(song, options = {}) {
       strippedUnmappedDrumCount: song.cleanStats?.strippedUnmappedDrumCount || 0,
       effectiveGrid: quantizeMode === 'auto' ? (song.detectedGridFeel || '16') : quantizeMode,
       leadInBarsTrimmed: leadInBars,
+      hasBakedCountInBar,
+      detectedHalfTime,
       phaseOffsetBeats,
       normalizedGainPct,
       balancedLanesCount,
@@ -921,7 +950,11 @@ export class FullMidiPlayer {
     this.quantizeMode = 'auto'; // 'auto' | '16' | '8' | '12' | 'off'
     this.smartVelocity = true;
     this.autoTrimLeadIn = true;
+    this.countInMode = 'auto'; // 'auto' | 'force' | 'off'
     this.autoCountIn = true;
+    this.hasBakedCountInBar = false;
+    this.detectedHalfTime = false;
+    this.clickMultiplier = 1.0; // 0.5 (Half-Time) | 1.0 (Normal) | 2.0 (Double-Time)
     this.autoGapHiHat = true;
     this.velocityPreset = null;
 
@@ -932,8 +965,12 @@ export class FullMidiPlayer {
 
     this.countInEvents = [];
     this.countInCursor = 0;
+    this.countInClickEvents = [];
+    this.countInClickCursor = 0;
     this.countInDurationSec = 0;
     this.countInBeats = 4;
+    this.clickEvents = [];
+    this.clickCursor = 0;
     this.lastBeatKey = '';
 
     this.songPosSec = 0;
@@ -971,10 +1008,23 @@ export class FullMidiPlayer {
 
   setVelocityPreset(preset) {
     this.velocityPreset = preset || null;
-    if (this.song) {
-      this.rebuildPlaybackEvents();
-      if (this.onProgressCallback) this.emitProgress();
+    if (!this.song) return;
+    if (this.isPlaying) {
+      // Live mid-song switch: update velocities in-place with zero cursor jump / zero dropped hits
+      const hasFormula = Boolean(this.velocityPreset && this.velocityPreset.id && this.velocityPreset.id !== 'off');
+      for (const ev of this.playbackEvents) {
+        if (ev.type !== 'noteOn' || ev.isCountIn) continue;
+        if (hasFormula) {
+          const fVel = resolvePresetVelocity(this.velocityPreset, ev.laneId, ev.gridStep ?? 0, ev.gridBeats ?? 4);
+          if (fVel !== null) ev.vel = fVel;
+        } else if (Number.isFinite(ev.origVel)) {
+          ev.vel = ev.origVel;
+        }
+      }
+      return;
     }
+    this.rebuildPlaybackEvents();
+    if (this.onProgressCallback) this.emitProgress();
   }
 
   setProcessingOptions({ autoClean, quantizeMode, smartVelocity, autoTrimLeadIn, autoCountIn, autoGapHiHat } = {}) {
@@ -1009,7 +1059,10 @@ export class FullMidiPlayer {
     this.playbackEvents = result.events;
     this.processReport = result.report;
     this.trimOffsetSec = result.trimOffsetSec || 0;
+    this.trimOffsetTicks = result.trimOffsetTicks || 0;
     this.leadInBars = result.leadInBars || 0;
+    this.hasBakedCountInBar = Boolean(result.hasBakedCountInBar);
+    this.detectedHalfTime = Boolean(result.detectedHalfTime);
     this.effectiveDurationSec = result.effectiveDurationSec || this.song.durationSec || 0.5;
     this.effectiveTotalBars = result.effectiveTotalBars || this.song.totalBars || 1;
     if (this.songPosSec >= 0) {
@@ -1022,31 +1075,149 @@ export class FullMidiPlayer {
       ? Math.max(0, this.songPosSec, this.lastScheduledSongSec)
       : Math.max(0, this.songPosSec);
     let idx = 0;
-    while (idx < this.playbackEvents.length && this.playbackEvents[idx].timeSec <= alignPos) {
+    while (
+      idx < this.playbackEvents.length &&
+      (this.isPlaying ? this.playbackEvents[idx].timeSec <= alignPos : this.playbackEvents[idx].timeSec < alignPos)
+    ) {
       idx++;
     }
     this.eventCursor = idx;
+    this.buildClickEvents(alignPos);
     return this.processReport;
+  }
+
+  buildClickEvents(alignPos = 0) {
+    this.clickEvents = [];
+    this.clickCursor = 0;
+    if (!this.song || !this.song.tickToSec || !this.song.ticksPerBar) return;
+
+    const beatsPerBar = Math.max(2, Math.round((this.song.tsNum || 4) * (4 / (this.song.tsDenom || 4))));
+    const beatTicks = this.song.ticksPerBar / beatsPerBar;
+    const mult = this.clickMultiplier || 1.0;
+    const clickStepTicks = beatTicks / mult;
+    if (!Number.isFinite(clickStepTicks) || clickStepTicks <= 0) return;
+
+    const startTick = this.song.secToTick ? this.song.secToTick(this.trimOffsetSec) : 0;
+    const firstClickIdx = Math.max(0, Math.ceil((startTick - 1e-3) / clickStepTicks));
+    const endSec = this.effectiveDurationSec || this.song.durationSec || 0;
+
+    const overlayVoiceOnBar1 = this.countInMode === 'auto' && this.hasBakedCountInBar;
+    for (let b = firstClickIdx; b < firstClickIdx + 24000; b++) {
+      const absSec = this.song.tickToSec(b * clickStepTicks);
+      const relSec = absSec - this.trimOffsetSec;
+      if (relSec > endSec - 0.02) break;
+      if (relSec < -0.001) continue;
+      const beatInBar = (b - firstClickIdx) % beatsPerBar;
+      const isBar1Voice = overlayVoiceOnBar1 && (b - firstClickIdx) < beatsPerBar && beatInBar < 4;
+      this.clickEvents.push({
+        timeSec: Math.max(0, relSec),
+        isDownbeat: beatInBar === 0,
+        isSecondaryAccent: beatsPerBar === 6 && beatInBar === 3,
+        voiceCountIdx: isBar1Voice ? beatInBar : -1
+      });
+    }
+
+    let cIdx = 0;
+    while (cIdx < this.clickEvents.length && this.clickEvents[cIdx].timeSec < alignPos) {
+      cIdx++;
+    }
+    this.clickCursor = cIdx;
+  }
+
+  setClickMultiplier(mult) {
+    const num = Number(mult);
+    this.clickMultiplier = (num === 0.5 || num === 2) ? num : 1.0;
+    if (this.song) {
+      const alignPos = this.isPlaying && Number.isFinite(this.lastScheduledSongSec)
+        ? Math.max(0, this.songPosSec, this.lastScheduledSongSec)
+        : Math.max(0, this.songPosSec);
+      this.buildClickEvents(alignPos);
+    }
+  }
+
+  setCountInMode(mode) {
+    const valid = new Set(['auto', 'force', 'off']);
+    this.countInMode = valid.has(mode) ? mode : 'auto';
+    this.autoCountIn = this.countInMode !== 'off';
+    if (this.song) {
+      const alignPos = this.isPlaying && Number.isFinite(this.lastScheduledSongSec)
+        ? Math.max(0, this.songPosSec, this.lastScheduledSongSec)
+        : Math.max(0, this.songPosSec);
+      this.buildClickEvents(alignPos);
+    }
+  }
+
+  extractGrooveFingerprint() {
+    if (!this.song || !this.playbackEvents.length) return null;
+    const is68 = (this.song.tsNum === 6 && this.song.tsDenom === 8) || (this.song.tsNum === 12 && this.song.tsDenom === 8);
+    const beats = is68 ? 6 : Math.max(2, Math.min(5, Math.round((this.song.tsNum || 4) * (4 / (this.song.tsDenom || 4)))));
+    const stepCount = beats === 6 ? 12 : beats * 4;
+    const ticksPerBar = this.song.ticksPerBar || (this.song.ppq || 480) * 4;
+    const skipBars = this.hasBakedCountInBar ? 1 : 0;
+    const trimTicks = this.trimOffsetTicks || 0;
+
+    const buckets = {
+      kick: new Float32Array(stepCount),
+      snare: new Float32Array(stepCount),
+      hat: new Float32Array(stepCount),
+      perc: new Float32Array(stepCount),
+      tom: new Float32Array(stepCount)
+    };
+    const laneToGroup = (lane) => {
+      if (lane === 'kick') return 'kick';
+      if (lane === 'snare' || lane === 'rim') return 'snare';
+      if (lane === 'hhc' || lane === 'hho' || lane === 'hhp' || lane === 'ride' || lane === 'crash') return 'hat';
+      if (lane === 'tom1' || lane === 'tom2' || lane === 'tom3') return 'tom';
+      return 'perc';
+    };
+
+    const barSet = new Set();
+    for (const ev of this.playbackEvents) {
+      if (ev.type !== 'noteOn' || ev.isAutoGap) continue;
+      const relTick = (ev.tick || 0) - trimTicks;
+      if (relTick < skipBars * ticksPerBar) continue;
+      const barIdx = Math.floor(relTick / ticksPerBar);
+      if (barIdx >= skipBars + 16) break; // sample up to 16 main groove bars
+      barSet.add(barIdx);
+      const frac = ((relTick % ticksPerBar) + ticksPerBar) % ticksPerBar / ticksPerBar;
+      const step = Math.min(stepCount - 1, Math.floor(frac * stepCount + 0.5) % stepCount);
+      const grp = laneToGroup(ev.laneId);
+      buckets[grp][step] += (ev.vel || 90) / 127;
+    }
+
+    const barCount = Math.max(1, barSet.size);
+    Object.values(buckets).forEach((arr) => {
+      for (let i = 0; i < arr.length; i++) arr[i] = Math.min(1, arr[i] / barCount);
+    });
+    return {
+      beats,
+      stepCount,
+      bpm: Math.max(40, Math.min(240, Math.round(this.getCurrentBaseBpm() * this.tempoRatio * (this.clickMultiplier || 1.0)))),
+      buckets
+    };
   }
 
   prepareCountIn() {
     if (!this.song) return;
     const beatsPerBar = Math.max(2, Math.round((this.song.tsNum || 4) * (4 / (this.song.tsDenom || 4))));
     const baseBpm = this.getCurrentBaseBpm();
-    const secPerBeat = 60 / Math.max(30, baseBpm);
+    const mult = this.clickMultiplier || 1.0;
+    const secPerBeat = (60 / Math.max(30, baseBpm)) / mult;
     const totalSec = beatsPerBar * secPerBeat;
     const activeDrumCh = this.song.activeDrumChannel ?? MIDI_DRUM_CHANNEL;
 
     this.countInBeats = beatsPerBar;
     this.countInDurationSec = totalSec;
     this.countInEvents = [];
+    this.countInClickEvents = [];
     for (let b = 0; b < beatsPerBar; b++) {
       // Accent beats 3 & 4 in warm AD2 hhc_soft / hhc_med layers (clear & musical, never harsh)
       let vel = 46;
       if (b === beatsPerBar - 2) vel = 76;
       else if (b === beatsPerBar - 1) vel = 88;
+      const tSec = -totalSec + b * secPerBeat;
       this.countInEvents.push({
-        timeSec: -totalSec + b * secPerBeat,
+        timeSec: tSec,
         type: 'noteOn',
         ch: activeDrumCh,
         note: 42,
@@ -1055,8 +1226,16 @@ export class FullMidiPlayer {
         isCountIn: true,
         beatIndex: b
       });
+      this.countInClickEvents.push({
+        timeSec: tSec,
+        beatIndex: b,
+        isDownbeat: b === 0,
+        isSecondaryAccent: beatsPerBar === 6 && b === 3
+      });
     }
     this.countInCursor = 0;
+    this.countInClickCursor = 0;
+    this.clickCursor = 0;
     this.songPosSec = -totalSec;
     this.eventCursor = 0;
     this.lastBeatKey = '';
@@ -1122,8 +1301,14 @@ export class FullMidiPlayer {
       this.seek(0);
     }
 
-    // Start with 1-bar Auto Hi-Hat Count-In when playing from beginning of song
-    if (this.autoCountIn && this.songPosSec <= 0.02 && this.songPosSec >= 0) {
+    // Smart Count-In:
+    // - 'force': always prepend 1-bar Hi-Hat + 1-2-3-4 count-in
+    // - 'auto': prepend ONLY if Bar 1 doesn't already have a baked-in MIDI count-in
+    //           (if Bar 1 already has count-in hits, 1-2-3-4 overlays Bar 1 directly via clickEvents!)
+    const shouldPrependCountIn =
+      this.countInMode === 'force' ||
+      (this.countInMode === 'auto' && !this.hasBakedCountInBar);
+    if (shouldPrependCountIn && this.songPosSec <= 0.02 && this.songPosSec >= 0) {
       this.prepareCountIn();
     }
 
@@ -1145,6 +1330,7 @@ export class FullMidiPlayer {
       // If paused mid-count-in, reset cleanly back to start
       this.songPosSec = 0;
       this.countInCursor = this.countInEvents.length;
+      this.countInClickCursor = this.countInClickEvents.length;
     }
     if (this.onStateChangeCallback) this.onStateChangeCallback(false);
   }
@@ -1155,9 +1341,12 @@ export class FullMidiPlayer {
     this.timerID = null;
     this.songPosSec = 0;
     this.eventCursor = 0;
+    this.clickCursor = 0;
     this.lastScheduledSongSec = -Infinity;
     this.countInEvents = [];
     this.countInCursor = 0;
+    this.countInClickEvents = [];
+    this.countInClickCursor = 0;
     this.countInDurationSec = 0;
     this.lastBeatKey = '';
     this.channelPrograms.fill(0);
@@ -1170,6 +1359,8 @@ export class FullMidiPlayer {
     this.stop();
     this.song = null;
     this.playbackEvents = [];
+    this.clickEvents = [];
+    this.clickCursor = 0;
     this.processReport = null;
     this.trimOffsetSec = 0;
     this.leadInBars = 0;
@@ -1188,6 +1379,7 @@ export class FullMidiPlayer {
     this.songPosSec = clamped;
     this.lastScheduledSongSec = -Infinity;
     this.countInCursor = this.countInEvents.length;
+    this.countInClickCursor = this.countInClickEvents.length;
     this.lastBeatKey = '';
 
     const evs = this.playbackEvents;
@@ -1196,6 +1388,11 @@ export class FullMidiPlayer {
       idx++;
     }
     this.eventCursor = idx;
+    let cIdx = 0;
+    while (cIdx < this.clickEvents.length && this.clickEvents[cIdx].timeSec < clamped) {
+      cIdx++;
+    }
+    this.clickCursor = cIdx;
     if (this.audioEngine.ctx) {
       this.lastWallTime = this.audioEngine.ctx.currentTime;
     }
@@ -1215,15 +1412,37 @@ export class FullMidiPlayer {
     const lookaheadSongSec = 0.12 * this.tempoRatio;
     const windowEndSec = this.songPosSec + lookaheadSongSec;
 
-    // 1. Dispatch Auto Hi-Hat Count-In events (when songPosSec < 0)
+    // 1. Dispatch Auto Hi-Hat Count-In events & Count-In Metronome Clicks (when songPosSec < 0)
     while (this.countInCursor < this.countInEvents.length && this.countInEvents[this.countInCursor].timeSec <= windowEndSec) {
       const ev = this.countInEvents[this.countInCursor++];
       const deltaSong = Math.max(0, ev.timeSec - this.songPosSec);
       const playTime = now + deltaSong / this.tempoRatio;
       this.handleDrumChannelEvent(ev, playTime);
     }
+    while (this.countInClickCursor < this.countInClickEvents.length && this.countInClickEvents[this.countInClickCursor].timeSec <= windowEndSec) {
+      const cev = this.countInClickEvents[this.countInClickCursor++];
+      const deltaSong = Math.max(0, cev.timeSec - this.songPosSec);
+      const playTime = now + deltaSong / this.tempoRatio;
+      if (typeof this.audioEngine.triggerVoiceCount === 'function' && cev.beatIndex < 4) {
+        this.audioEngine.triggerVoiceCount(cev.beatIndex, playTime);
+      } else {
+        this.audioEngine.triggerClick(playTime, cev.isDownbeat, cev.isSecondaryAccent);
+      }
+    }
 
-    // 2. Dispatch Song Drum events (including Auto Gap-Keeper Hi-Hat hits)
+    // 2. Dispatch Song Metronome Clicks (with overlaid 1-2-3-4 voice count on Bar 1 when baked count-in detected)
+    while (this.clickCursor < this.clickEvents.length && this.clickEvents[this.clickCursor].timeSec <= windowEndSec) {
+      const cev = this.clickEvents[this.clickCursor++];
+      const deltaSong = Math.max(0, cev.timeSec - this.songPosSec);
+      const playTime = now + deltaSong / this.tempoRatio;
+      if (cev.voiceCountIdx >= 0 && typeof this.audioEngine.triggerVoiceCount === 'function') {
+        this.audioEngine.triggerVoiceCount(cev.voiceCountIdx, playTime, null, true);
+      } else {
+        this.audioEngine.triggerClick(playTime, cev.isDownbeat, cev.isSecondaryAccent);
+      }
+    }
+
+    // 3. Dispatch Song Drum events (including Auto Gap-Keeper Hi-Hat hits)
     const evs = this.playbackEvents;
     while (this.eventCursor < evs.length && evs[this.eventCursor].timeSec <= windowEndSec) {
       const ev = evs[this.eventCursor++];
@@ -1332,7 +1551,10 @@ export class FullMidiPlayer {
       const rawBar = Math.floor(currentTick / this.song.ticksPerBar) + 1;
       barEst = Math.min(this.effectiveTotalBars, Math.max(1, rawBar - this.leadInBars));
       const beatTicks = this.song.ticksPerBar / beatsPerBar;
-      beatIndex = Math.floor((currentTick % this.song.ticksPerBar) / beatTicks) % beatsPerBar;
+      const clickStepTicks = beatTicks / (this.clickMultiplier || 1.0);
+      const startTick = this.song.secToTick ? this.song.secToTick(this.trimOffsetSec) : 0;
+      const relTicks = Math.max(0, currentTick - startTick);
+      beatIndex = Math.floor(relTicks / clickStepTicks) % beatsPerBar;
     }
 
     if (this.onBeatCallback && this.isPlaying) {
